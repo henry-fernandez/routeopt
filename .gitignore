@@ -1,0 +1,23 @@
+# Compilación
+build/
+cmake-build-*/
+
+# Archivos generados por CMake
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+
+# Binarios
+*.exe
+*.o
+*.obj
+*.dll
+
+# Configuración local de IDE
+.idea/
+.vs/
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
