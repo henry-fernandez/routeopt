@@ -13,11 +13,13 @@ Condiciones del modelo:
 - La función objetivo minimiza la distancia total.
 - No se consideran capacidad vehicular ni ventanas de tiempo.
 
+Notación: `n` es el número de clientes. El grafo tiene `V = n + 1` vértices.
+
 ### Prioridad del Avance 2
 
 Implementar un prototipo algorítmico funcional en C++ que incluya carga y validación de instancias, cuatro algoritmos, métricas y pruebas piloto reproducibles.
 
-La interfaz web, la API HTTP y la integración geográfica corresponden a etapas posteriores.
+La interfaz web, la API HTTP y la integración geográfica corresponden a una versión posterior. Los contratos de este documento se diseñan para reutilizarse en esa versión sin cambios.
 
 ## 2. Tecnologías y arquitectura
 
@@ -29,25 +31,27 @@ La interfaz web, la API HTTP y la integración geográfica corresponden a etapas
 - Entrada y salida estructurada: JSON mediante nlohmann/json.
 - Arquitectura: monolito modular.
 
+nlohmann/json se incorpora como un único archivo de cabecera copiado en `external/`, con versión fija. El proyecto debe compilar sin acceso a Internet.
+
 No se utilizará una base de datos ni un framework complejo para la aplicación.
 
 Los algoritmos serán implementaciones propias y permanecerán independientes de la interfaz y de servicios externos.
 
 ## 3. Organización del proyecto
 
-Estructura inicial propuesta:
+Estructura inicial propuesta, sujeta a ajustes durante la implementación:
 
 | Ruta               | Responsabilidad                           |
 | ------------------ | ----------------------------------------- |
 | `src/core/`        | Modelo de datos, grafo y validaciones     |
 | `src/algorithms/`  | Implementaciones de los cuatro algoritmos |
 | `src/io/`          | Lectura y escritura de JSON               |
-| `src/experiments/` | Mediciones y comparación de resultados    |
+| `src/experiments/` | Generación de instancias y mediciones     |
 | `src/main.cpp`     | Coordinación de la aplicación             |
 | `tests/`           | Pruebas reproducibles                     |
-| `data/instancias/` | Instancias de referencia                  |
-| `external/`        | Dependencias externas mínimas             |
-| `frontend/`        | Interfaz web, en una etapa posterior      |
+| `data/instancias/` | Instancias de referencia y piloto         |
+| `external/`        | Cabecera de nlohmann/json                 |
+| `frontend/`        | Interfaz web, en una versión posterior    |
 
 Las estructuras compartidas se definirán en `Modelo.h`. Las funciones de grafos y validación tendrán implementaciones separadas cuando resulte necesario.
 
@@ -57,23 +61,23 @@ No crear archivos o capas adicionales sin una responsabilidad concreta.
 
 ### Ubicacion
 
-- `id`: identificador único, `string`.
-- `nombre`: nombre descriptivo, `string`.
-- `coordenadas`: posición opcional, dos valores `double`.
+- `id`: identificador único, `string`, obligatorio.
+- `nombre`: nombre descriptivo, `string`, obligatorio.
+- `coordenadas`: posición `{x, y}` con valores `double`; opcional según `tipoCoordenadas`.
 
 Las coordenadas podrán ser cartesianas o geográficas. Para estas últimas, `x` representa longitud e `y` latitud.
 
 ### Grafo
 
-- `distancias`: matriz `vector<vector<double>>`.
+- `distancias`: matriz `vector<vector<double>>` de tamaño `V × V`.
 
-La matriz será la representación principal del grafo y podrá ser simétrica o asimétrica.
+La matriz es la representación principal del grafo. Es completa y puede ser simétrica o asimétrica.
 
 ### Instancia
 
 - `id`: identificador de la instancia.
 - `ubicaciones`: lista de ubicaciones.
-- `grafo`: matriz y representación del problema.
+- `grafo`: matriz de distancias.
 - `unidadDistancia`: unidad utilizada.
 - `tipoCoordenadas`: cartesianas, geográficas o ninguna.
 
@@ -82,56 +86,74 @@ La posición 0 de las ubicaciones corresponde al almacén.
 ### Metricas
 
 - `tiempoMs`: tiempo de procesamiento algorítmico.
-- `memoriaMB`: medición opcional del pico de memoria.
-- `operaciones`: cantidad de operaciones relevantes.
-- `estadosProcesados`: contador complementario cuando corresponda.
+- `memoriaBytes`: estimación de la memoria de las estructuras principales del algoritmo.
+- `operaciones`: consultas a la matriz de distancias.
+- `estadosProcesados`: estados explorados; ausente cuando no corresponde.
 
 ### Resultado
 
 - `algoritmo`: método ejecutado.
 - `estado`: situación de la ejecución.
-- `ruta`: secuencia de índices.
+- `ruta`: secuencia de posiciones de ubicaciones.
 - `costoTotal`: distancia total, si existe una ruta válida.
 - `metricas`: mediciones de ejecución.
-- `mensaje`: explicación de errores o restricciones.
+- `mensaje`: explicación de errores, restricciones o garantías.
 
-Estados previstos: `Completado`, `NoAplicable`, `LimiteExcedido` y `Error`.
+Estados: `Completado`, `NoAplicable`, `LimiteExcedido` y `Error`.
 
 ## 5. Contrato de entrada JSON
 
-Campos principales:
+| Campo              | Contenido                                           |
+| ------------------ | --------------------------------------------------- |
+| `id`               | Identificador de instancia                          |
+| `unidadDistancia`  | `unidades`, `metros` o `kilometros`                 |
+| `tipoCoordenadas`  | `cartesianas`, `geograficas` o `ninguna`            |
+| `ubicaciones`      | Lista ordenada: almacén en la posición 0, clientes  |
+| `matrizDistancias` | Matriz numérica `V × V`, cuando esté disponible     |
+| `semilla`          | Opcional; semilla usada si la instancia fue generada |
 
-| Campo              | Contenido                                |
-| ------------------ | ---------------------------------------- |
-| `id`               | Identificador de instancia               |
-| `unidadDistancia`  | `unidades`, `metros` o `kilometros`      |
-| `tipoCoordenadas`  | `cartesianas`, `geograficas` o `ninguna` |
-| `ubicaciones`      | Lista ordenada de almacén y clientes     |
-| `matrizDistancias` | Matriz numérica, cuando esté disponible  |
+Ejemplo:
+
+```json
+{
+  "id": "piloto_n3_s42",
+  "unidadDistancia": "unidades",
+  "tipoCoordenadas": "cartesianas",
+  "semilla": 42,
+  "ubicaciones": [
+    { "id": "ALM", "nombre": "Almacén central", "coordenadas": { "x": 0.0, "y": 0.0 } },
+    { "id": "C1", "nombre": "Bodega Norte", "coordenadas": { "x": 2.0, "y": 7.5 } },
+    { "id": "C2", "nombre": "Tienda Sur", "coordenadas": { "x": -3.0, "y": -4.0 } },
+    { "id": "C3", "nombre": "Mercado Este", "coordenadas": { "x": 6.0, "y": 1.0 } }
+  ]
+}
+```
 
 Se admitirán dos modalidades:
 
-1. **Matriz importada:** la matriz proporcionada se utiliza directamente; las coordenadas son opcionales.
-2. **Coordenadas cartesianas:** si no existe matriz, se calculan distancias euclidianas.
+1. **Matriz importada:** la matriz proporcionada se utiliza directamente.
+2. **Coordenadas cartesianas:** si no existe matriz, se calculan distancias euclidianas en `double`, sin redondeo.
 
-Las coordenadas geográficas sin matriz no generarán automáticamente distancias viales. Para ello se necesitará la integración geográfica posterior.
+Reglas de coherencia:
 
-Cuando existan matriz y coordenadas, prevalecerá la matriz proporcionada.
+- Si `tipoCoordenadas` es `cartesianas` o `geograficas`, todas las ubicaciones deben tener `coordenadas`.
+- Si `tipoCoordenadas` es `ninguna`, la matriz es obligatoria.
+- Las coordenadas geográficas sin matriz no generan distancias; la instancia se rechaza. Las distancias viales corresponden a la integración geográfica posterior.
+- Cuando existan matriz y coordenadas, prevalece la matriz.
 
-JSON será el formato estructurado de importación, intercambio y exportación. CSV queda fuera del alcance inicial.
+JSON será el formato estructurado de importación, intercambio y exportación. CSV queda fuera del alcance del Avance 2.
 
 ## 6. Validaciones
 
 ### Instancias y grafos
 
 - Debe existir un almacén y al menos un cliente.
-- Los identificadores deben ser únicos y no vacíos.
-- La matriz debe ser cuadrada y corresponder a las ubicaciones.
-- Todas las distancias deben ser finitas y no negativas.
+- Los identificadores deben ser únicos y no vacíos; los nombres, no vacíos.
+- La matriz debe ser cuadrada y de tamaño `V × V`.
+- La matriz debe ser completa: todas las distancias finitas y no negativas. No se admiten aristas faltantes.
 - La diagonal principal debe contener ceros.
-- La matriz debe proporcionar las conexiones necesarias para construir recorridos completos.
 
-No se exigirá simetría para el modelo general.
+No se exige simetría para el modelo general. Dijkstra como preprocesamiento de grafos incompletos queda fuera del alcance.
 
 ### Rutas
 
@@ -142,39 +164,58 @@ Para `n` clientes, una ruta válida tendrá `n + 2` elementos.
 - No debe contener índices inexistentes.
 - Su costo se calculará con una función compartida.
 
-Las comparaciones numéricas utilizarán una tolerancia definida y probada durante la implementación.
+### Tolerancia numérica
+
+Dos valores `a` y `b` se consideran iguales si:
+
+```
+|a − b| ≤ 1e-9 · max(1, |a|, |b|)
+```
+
+Se aplica a la comparación de costos y a las comprobaciones de simetría y desigualdad triangular.
 
 ## 7. Contratos algorítmicos
 
-Los cuatro algoritmos recibirán un grafo validado mediante una referencia constante y devolverán un resultado compatible.
+Los cuatro algoritmos recibirán un grafo validado mediante una referencia constante y devolverán un `Resultado`.
 
 No utilizarán clases base, herencia ni patrones de diseño innecesarios.
 
-| Algoritmo        | Técnica                                | Complejidad temporal |
-| ---------------- | -------------------------------------- | -------------------- |
-| Backtracking     | Exploración recursiva con poda simple  | O(n · n!)            |
-| Held-Karp        | Programación dinámica con subconjuntos | O(n² · 2ⁿ)           |
-| Prim + DFS       | MST y recorrido en profundidad         | O(n²)                |
-| Nearest Neighbor | Selección voraz del vecino más cercano | O(n²)                |
+| Algoritmo        | Técnica                                         | Tiempo     | Espacio adicional |
+| ---------------- | ----------------------------------------------- | ---------- | ----------------- |
+| Backtracking     | Exploración recursiva con poda por costo parcial | O(n!)      | O(n)              |
+| Held-Karp        | Programación dinámica con subconjuntos          | O(n² · 2ⁿ) | O(n · 2ⁿ)         |
+| Prim + DFS       | MST y recorrido en profundidad (preorden)       | O(n²)      | O(n)              |
+| Nearest Neighbor | Selección voraz del vecino más cercano          | O(n²)      | O(n)              |
 
 Backtracking y Held-Karp deberán obtener soluciones óptimas cuando completen su ejecución.
 
-Prim + DFS se aplicará inicialmente a matrices simétricas. Su garantía de aproximación de factor 2 solo se reconocerá cuando también se cumpla la desigualdad triangular.
+**Backtracking:** con el almacén fijo, explora órdenes de clientes. Una rama se abandona cuando su costo parcial es mayor o igual que el mejor costo completo encontrado.
 
-Nearest Neighbor comenzará siempre en el almacén.
+**Held-Karp:** los estados son pares (subconjunto de clientes visitados, último cliente). Reconstruye la ruta a partir de la tabla de predecesores.
 
-Los empates se resolverán determinísticamente, priorizando índices menores cuando corresponda.
+**Prim + DFS:** solo se aplica a matrices simétricas; con una matriz asimétrica devuelve `NoAplicable`. Con una matriz simétrica se ejecuta siempre, y `mensaje` indica si se cumple la desigualdad triangular, condición para la garantía de aproximación de factor 2.
 
-Los límites preventivos de ejecución y memoria se definirán a partir de pruebas piloto.
+**Nearest Neighbor:** comienza siempre en el almacén.
+
+Los empates se resolverán determinísticamente, priorizando índices menores.
+
+### Límites de ejecución
+
+| Algoritmo    | Máximo de clientes |
+| ------------ | ------------------ |
+| Backtracking | 12                 |
+| Held-Karp    | 20                 |
+
+Si `n` supera el límite, el algoritmo no se ejecuta y devuelve `LimiteExcedido`. Los límites podrán ajustarse según las mediciones piloto.
 
 ## 8. Instrumentación y comparación
 
-- Tiempo: `std::chrono::steady_clock`.
-- Memoria: pico del proceso en Windows, procurando ejecuciones aisladas.
-- Operaciones: evaluaciones relevantes de distancias, contabilizadas consistentemente.
-- Estados procesados: contador complementario específico del algoritmo.
-- Costo: función común aplicada a la ruta.
-- Desviación: comparación respecto al óptimo demostrado o a la mejor solución registrada.
+- **Tiempo:** `std::chrono::steady_clock`.
+- **Memoria:** estimación en bytes de las estructuras principales de cada algoritmo (tablas, pilas, marcas de visitados, árbol). Se excluye la matriz de entrada, común a todos.
+- **Operaciones:** cada consulta a la matriz de distancias realizada por el algoritmo, contada igual en los cuatro. Se excluye el cálculo final del costo con la función compartida.
+- **Estados procesados:** nodos explorados en Backtracking; estados (subconjunto, último cliente) calculados en Held-Karp; ausente en Prim + DFS y Nearest Neighbor.
+- **Costo:** función común aplicada a la ruta.
+- **Desviación:** comparación respecto al óptimo demostrado o a la mejor solución registrada. Se calcula en el modo de experimentación, no en el resultado individual.
 
 No se incluirán lectura de archivos, consultas externas ni visualización dentro de la medición del tiempo algorítmico.
 
@@ -182,9 +223,45 @@ Cuando una métrica no esté disponible, se representará como ausente, no media
 
 El cálculo de desviación identificará explícitamente el tipo de referencia utilizada. No se calculará un porcentaje si la distancia de referencia es cero.
 
-## 9. Pruebas y experimentos
+## 9. Salida y ejecución
 
-Se utilizará CTest para verificar comportamientos mediante pruebas C++ reproducibles.
+### Contrato de salida JSON
+
+Cada resultado contiene los campos de `Resultado` y el identificador de la instancia. La ruta usa posiciones de la lista de ubicaciones. Los campos que no corresponden valen `null`.
+
+Ejemplo para la instancia de la sección 5 (costo redondeado; tiempo, memoria y operaciones ilustrativos):
+
+```json
+{
+  "instancia": "piloto_n3_s42",
+  "algoritmo": "HeldKarp",
+  "estado": "Completado",
+  "ruta": [0, 1, 3, 2, 0],
+  "costoTotal": 30.6899,
+  "metricas": {
+    "tiempoMs": 0.012,
+    "memoriaBytes": 512,
+    "operaciones": 48,
+    "estadosProcesados": 12
+  },
+  "mensaje": null
+}
+```
+
+Con `NoAplicable`, `LimiteExcedido` o `Error`, `ruta` y `costoTotal` valen `null` y `mensaje` explica el motivo.
+
+### Modos de ejecución
+
+Un único ejecutable `routeopt` con dos modos:
+
+- `resolver`: carga una instancia y ejecuta uno o todos los algoritmos.
+- `experimento`: ejecuta las simulaciones piloto y calcula las comparaciones.
+
+Ambos muestran tablas en consola y exportan resultados en JSON. Los argumentos concretos se definirán en el plan de implementación.
+
+## 10. Pruebas y experimentos
+
+Se utilizarán ejecutables de prueba propios, sin frameworks externos, registrados en CTest.
 
 Comprobaciones iniciales:
 
@@ -193,18 +270,23 @@ Comprobaciones iniciales:
 - Inicio y retorno al almacén.
 - Visita única a cada cliente.
 - Coincidencia del costo óptimo de Backtracking y Held-Karp.
-- Comportamiento de Prim + DFS según las propiedades de la matriz.
+- Comportamiento de Prim + DFS según la simetría y la desigualdad triangular.
 - Funcionamiento de Nearest Neighbor y desempates.
 
-Para las pruebas piloto se emplearán instancias simuladas con semillas controladas.
+Las instancias piloto se generan una vez con una semilla controlada y se guardan como JSON en `data/instancias/`, junto con su semilla. Los experimentos leen esos archivos, de modo que los resultados no dependen del compilador.
 
-Tamaños iniciales propuestos: 5, 7 y 9 clientes; posteriormente 12 y 14 cuando sean viables.
+Tamaños piloto:
 
-La cantidad de instancias, repeticiones y límites de recursos podrá ajustarse según las primeras mediciones.
+| Grupo     | Clientes        | Algoritmos                          |
+| --------- | --------------- | ----------------------------------- |
+| Pequeñas  | 5, 7, 9 y 10    | Los cuatro                          |
+| Medianas  | 12, 14, 16 y 18 | Held-Karp, Prim + DFS y Nearest Neighbor |
+
+La cantidad de instancias y repeticiones podrá ajustarse según las primeras mediciones.
 
 Las comparaciones oficiales utilizarán compilación Release y un entorno documentado.
 
-## 10. Interfaz y API HTTP — Etapa posterior
+## 11. Interfaz y API HTTP — Versión posterior
 
 La aplicación final tendrá un frontend HTML, CSS y JavaScript comunicado con un servidor HTTP local desarrollado en C++.
 
@@ -213,7 +295,7 @@ Se utilizará una API HTTP/JSON pequeña con convenciones REST:
 - `POST /api/ejecuciones`: ejecutar uno o varios algoritmos.
 - `GET /api/health`: verificación opcional del servidor.
 - Solicitudes independientes, sin sesiones obligatorias.
-- Respuestas JSON consistentes.
+- Respuestas JSON consistentes con el contrato de salida.
 - Métodos HTTP y códigos de estado apropiados.
 
 El servidor servirá también los archivos del frontend, evitando un segundo servidor y configuraciones CORS innecesarias.
@@ -222,17 +304,17 @@ La biblioteca HTTP definitiva se seleccionará durante esa etapa. cpp-httplib es
 
 El servidor escuchará localmente en `127.0.0.1`.
 
-## 11. Integración geográfica — Etapa posterior
+## 12. Integración geográfica — Versión posterior
 
 Google Maps Platform se contempla para seleccionar ubicaciones, obtener distancias viales y visualizar rutas.
 
 La optimización del orden de visitas será realizada exclusivamente por los algoritmos C++.
 
+Las distancias viales se incorporarán como matriz importada, posiblemente asimétrica, sin modificar los algoritmos.
+
 El sistema deberá funcionar con instancias simuladas sin depender de Internet.
 
-La integración geográfica se abordará después de estabilizar el motor y la interfaz, considerando costos y restricciones de las APIs.
-
-## 12. Criterios para iniciar y cerrar etapas
+## 13. Criterios para iniciar y cerrar etapas
 
 La implementación comenzará por las estructuras, la construcción del grafo y las validaciones.
 
@@ -246,5 +328,7 @@ Para el Avance 2 deberán existir evidencias reproducibles de:
 4. Prim + DFS y Nearest Neighbor.
 5. Métricas y cálculo de costos.
 6. Simulaciones piloto y resultados preliminares.
+
+Pendiente para la etapa final: recomendación de algoritmo según el tamaño de la instancia (RF11) y exportación CSV si resulta útil para las gráficas.
 
 Las decisiones pendientes se resolverán cuando resulten necesarias y se actualizará este documento únicamente si afectan al diseño o los contratos establecidos.

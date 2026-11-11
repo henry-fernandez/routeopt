@@ -1,0 +1,43 @@
+cmake_minimum_required(VERSION 3.16)
+
+project(RouteOpt LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# Compilación Release por defecto: las mediciones oficiales se hacen en Release.
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Tipo de compilación" FORCE)
+endif()
+
+if(MSVC)
+    add_compile_options(/W4 /utf-8)
+else()
+    add_compile_options(-Wall -Wextra -pedantic)
+endif()
+
+# Enlace estático con MinGW (MSYS2): la biblioteca estándar de C++ se copia dentro del .exe,
+# así el programa funciona en computadoras sin MSYS2 instalado.
+if(MINGW)
+    add_link_options(-static)
+endif()
+
+# Biblioteca con todo el motor: modelo, algoritmos, entrada/salida y experimentos.
+add_library(routeopt_lib STATIC
+    src/core/Numerico.cpp
+)
+target_include_directories(routeopt_lib PUBLIC src)
+# nlohmann/json se marca como SYSTEM para no mezclar sus avisos con los nuestros.
+target_include_directories(routeopt_lib SYSTEM PUBLIC external)
+
+# Pruebas: cada archivo tests/<nombre>.cpp es un ejecutable registrado en CTest.
+enable_testing()
+
+function(agregar_prueba nombre)
+    add_executable(${nombre} tests/${nombre}.cpp)
+    target_link_libraries(${nombre} PRIVATE routeopt_lib)
+    add_test(NAME ${nombre} COMMAND ${nombre})
+endfunction()
+
+agregar_prueba(test_numerico)
