@@ -26,6 +26,8 @@ endif()
 # Biblioteca con todo el motor: modelo, algoritmos, entrada/salida y experimentos.
 add_library(routeopt_lib STATIC
     src/core/Numerico.cpp
+    src/core/Grafo.cpp
+    src/core/Validacion.cpp
 )
 target_include_directories(routeopt_lib PUBLIC src)
 # nlohmann/json se marca como SYSTEM para no mezclar sus avisos con los nuestros.
@@ -41,3 +43,4 @@ function(agregar_prueba nombre)
 endfunction()
 
 agregar_prueba(test_numerico)
+agregar_prueba(test_validacion)

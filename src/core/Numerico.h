@@ -10,4 +10,7 @@ constexpr double kToleranciaRelativa = 1e-9;
 // a y b son iguales si |a - b| <= 1e-9 * max(1, |a|, |b|).
 bool casiIguales(double a, double b);
 
+// a <= b, aceptando como iguales los valores que difieren solo por redondeo.
+bool menorOIgual(double a, double b);
+
 }  // namespace routeopt

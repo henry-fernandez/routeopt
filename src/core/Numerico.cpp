@@ -10,4 +10,8 @@ bool casiIguales(double a, double b) {
     return std::fabs(a - b) <= kToleranciaRelativa * escala;
 }
 
+bool menorOIgual(double a, double b) {
+    return a <= b || casiIguales(a, b);
+}
+
 }  // namespace routeopt
