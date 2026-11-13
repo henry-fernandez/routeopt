@@ -31,6 +31,9 @@ add_library(routeopt_lib STATIC
     src/io/Archivos.cpp
     src/io/JsonInstancia.cpp
     src/io/JsonResultado.cpp
+    src/algorithms/Backtracking.cpp
+    src/algorithms/HeldKarp.cpp
+    src/algorithms/Ejecucion.cpp
 )
 target_include_directories(routeopt_lib PUBLIC src)
 # nlohmann/json se marca como SYSTEM para no mezclar sus avisos con los nuestros.
@@ -50,3 +53,4 @@ endfunction()
 agregar_prueba(test_numerico)
 agregar_prueba(test_validacion)
 agregar_prueba(test_json)
+agregar_prueba(test_exactos)

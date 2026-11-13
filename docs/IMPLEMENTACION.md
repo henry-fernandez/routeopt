@@ -191,7 +191,7 @@ Se aplica a la comparación de costos y a las comprobaciones de simetría y desi
 
 ## 7. Contratos algorítmicos
 
-Los cuatro algoritmos recibirán un grafo validado mediante una referencia constante y devolverán un `Resultado`.
+Los cuatro algoritmos reciben un grafo validado mediante una referencia constante y devuelven su ruta con sus contadores. El envoltorio común `ejecutarAlgoritmo` convierte esa salida en un `Resultado`: es el único punto que valida el grafo, aplica los límites, mide el tiempo, valida la ruta y calcula su costo.
 
 No utilizarán clases base, herencia ni patrones de diseño innecesarios.
 
@@ -212,7 +212,12 @@ Backtracking y Held-Karp deberán obtener soluciones óptimas cuando completen s
 
 **Nearest Neighbor:** comienza siempre en el almacén.
 
-Los empates se resolverán determinísticamente, priorizando índices menores.
+Los empates se resuelven determinísticamente, priorizando índices menores en cada decisión del algoritmo:
+
+- **Backtracking** prueba los clientes en orden creciente y solo reemplaza la mejor ruta ante una mejora estricta: entre rutas óptimas devuelve la primera en orden creciente (por ejemplo, `0 1 2 3 0`).
+- **Held-Karp** elige el menor índice al guardar predecesores y al cerrar el ciclo, pero reconstruye la ruta desde el final hacia atrás: entre rutas óptimas puede devolver otra distinta, a menudo la inversa (por ejemplo, `0 3 2 1 0`).
+
+Ambos devuelven siempre la misma ruta para la misma instancia. La coincidencia entre algoritmos exactos se verifica sobre el costo óptimo, no sobre la ruta.
 
 ### Límites de ejecución
 
@@ -226,7 +231,7 @@ Si `n` supera el límite, el algoritmo no se ejecuta y devuelve `LimiteExcedido`
 ## 8. Instrumentación y comparación
 
 - **Tiempo:** `std::chrono::steady_clock`.
-- **Memoria:** estimación en bytes de las estructuras principales de cada algoritmo (tablas, pilas, marcas de visitados, árbol). Se excluye la matriz de entrada, común a todos.
+- **Memoria:** estimación en bytes de las estructuras principales de cada algoritmo (tablas, pilas, marcas de visitados, árbol). Se excluye la matriz de entrada, común a todos. En Backtracking no se incluye la pila de llamadas recursivas (profundidad `n`), cuyo tamaño por llamada depende del compilador. Held-Karp usa una tabla de costos (`double`) y una de predecesores (1 byte) de `2ⁿ · n` posiciones: unos 40 MB con 18 clientes y 180 MB con 20.
 - **Operaciones:** cada consulta a la matriz de distancias realizada por el algoritmo, contada igual en los cuatro. Se excluye el cálculo final del costo con la función compartida.
 - **Estados procesados:** nodos explorados en Backtracking; estados (subconjunto, último cliente) calculados en Held-Karp; ausente en Prim + DFS y Nearest Neighbor.
 - **Costo:** función común aplicada a la ruta.

@@ -1,0 +1,88 @@
+// Backtracking con poda por costo parcial.
+//
+// Idea: construir la ruta cliente por cliente desde el almacén. En cada paso se prueba cada cliente
+// no visitado, en orden creciente de índice. Si el costo acumulado ya iguala o supera la mejor ruta
+// completa encontrada, esa rama no puede mejorarla (las distancias son >= 0) y se abandona.
+//
+// Desempate: la mejor ruta solo se reemplaza ante una mejora estricta, así que entre rutas de igual
+// costo se conserva la primera encontrada (la de índices menores primero).
+
+#include <limits>
+
+#include "algorithms/Algoritmos.h"
+
+namespace routeopt {
+
+namespace {
+
+struct Busqueda {
+    const std::vector<std::vector<double>>& d;
+    std::size_t n;  // Número de clientes.
+
+    std::vector<char> visitado;  // visitado[v] para v en 0..n
+    std::vector<int> rutaActual;  // Empieza en 0; crece y decrece durante la búsqueda.
+    std::vector<int> mejorRuta;
+    double mejorCosto = std::numeric_limits<double>::infinity();
+
+    std::uint64_t operaciones = 0;
+    std::uint64_t nodosExplorados = 0;
+
+    // Estado inicial: solo el almacén está visitado y la ruta actual es [0].
+    Busqueda(const std::vector<std::vector<double>>& distancias, std::size_t clientes)
+        : d(distancias), n(clientes), visitado(clientes + 1, 0) {
+        visitado[0] = 1;
+        rutaActual.reserve(n + 1);
+        rutaActual.push_back(0);
+    }
+
+    void explorar(int actual, double costoParcial) {
+        ++nodosExplorados;
+
+        if (rutaActual.size() == n + 1) {  // Todos los clientes visitados: cerrar el ciclo.
+            ++operaciones;
+            const double costoTotal = costoParcial + d[static_cast<std::size_t>(actual)][0];
+            if (costoTotal < mejorCosto) {
+                mejorCosto = costoTotal;
+                mejorRuta = rutaActual;
+                mejorRuta.push_back(0);
+            }
+            return;
+        }
+
+        for (std::size_t j = 1; j <= n; ++j) {
+            if (visitado[j]) {
+                continue;
+            }
+            ++operaciones;
+            const double nuevoCosto = costoParcial + d[static_cast<std::size_t>(actual)][j];
+            if (nuevoCosto >= mejorCosto) {
+                continue;  // Poda: esta rama ya no puede mejorar la mejor ruta conocida.
+            }
+            visitado[j] = 1;
+            rutaActual.push_back(static_cast<int>(j));
+            explorar(static_cast<int>(j), nuevoCosto);
+            rutaActual.pop_back();
+            visitado[j] = 0;
+        }
+    }
+};
+
+}  // namespace
+
+SolucionAlgoritmo resolverBacktracking(const Grafo& grafo) {
+    const std::size_t n = grafo.numClientes();
+
+    Busqueda busqueda(grafo.distancias, n);
+    busqueda.explorar(0, 0.0);
+
+    SolucionAlgoritmo solucion;
+    solucion.ruta = busqueda.mejorRuta;
+    solucion.operaciones = busqueda.operaciones;
+    solucion.estadosProcesados = busqueda.nodosExplorados;
+    // Marcas de visitados + ruta actual + mejor ruta. No incluye la pila de llamadas recursivas
+    // (profundidad n), cuyo tamaño por llamada depende del compilador.
+    solucion.memoriaBytes = (n + 1) * sizeof(char) + (n + 1) * sizeof(int) + (n + 2) * sizeof(int);
+    return solucion;
+}
+
+}  // namespace routeopt
