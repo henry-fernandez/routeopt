@@ -1,5 +1,6 @@
 #include "core/Validacion.h"
 
+#include <cctype>
 #include <cmath>
 #include <set>
 
@@ -9,6 +10,16 @@ namespace {
 
 std::string posicion(std::size_t i, std::size_t j) {
     return "[" + std::to_string(i) + "][" + std::to_string(j) + "]";
+}
+
+// Un texto formado solo por espacios cuenta como vacío.
+bool estaEnBlanco(const std::string& texto) {
+    for (const char c : texto) {
+        if (!std::isspace(static_cast<unsigned char>(c))) {
+            return false;
+        }
+    }
+    return true;
 }
 
 }  // namespace
@@ -51,7 +62,7 @@ std::vector<std::string> validarGrafo(const Grafo& grafo) {
 std::vector<std::string> validarInstancia(const Instancia& instancia) {
     std::vector<std::string> errores;
 
-    if (instancia.id.empty()) {
+    if (estaEnBlanco(instancia.id)) {
         errores.push_back("La instancia no tiene identificador");
     }
     if (instancia.unidadDistancia != "unidades" && instancia.unidadDistancia != "metros" &&
@@ -68,12 +79,12 @@ std::vector<std::string> validarInstancia(const Instancia& instancia) {
     for (std::size_t i = 0; i < ubicaciones.size(); ++i) {
         const Ubicacion& u = ubicaciones[i];
         const std::string referencia = "La ubicación en la posición " + std::to_string(i);
-        if (u.id.empty()) {
+        if (estaEnBlanco(u.id)) {
             errores.push_back(referencia + " no tiene identificador");
         } else if (!idsVistos.insert(u.id).second) {
             errores.push_back(referencia + " repite el identificador '" + u.id + "'");
         }
-        if (u.nombre.empty()) {
+        if (estaEnBlanco(u.nombre)) {
             errores.push_back(referencia + " no tiene nombre");
         }
         if (instancia.tipoCoordenadas != TipoCoordenadas::Ninguna && !u.coordenadas) {
@@ -113,10 +124,11 @@ std::string validarRuta(const Grafo& grafo, const std::vector<int>& ruta) {
             return "La posición " + std::to_string(k) + " de la ruta tiene el índice " + std::to_string(v) +
                    ", que no es un cliente";
         }
-        if (visitado[v]) {
+        const std::size_t cliente = static_cast<std::size_t>(v);  // Seguro: v ya está en 1..n.
+        if (visitado[cliente]) {
             return "El cliente " + std::to_string(v) + " se visita más de una vez";
         }
-        visitado[v] = true;
+        visitado[cliente] = true;
     }
     // Con n + 2 elementos, sin repetidos y todos en 1..n, cada cliente aparece exactamente una vez.
     return "";
@@ -125,7 +137,10 @@ std::string validarRuta(const Grafo& grafo, const std::vector<int>& ruta) {
 double calcularCostoRuta(const Grafo& grafo, const std::vector<int>& ruta) {
     double costo = 0.0;
     for (std::size_t k = 0; k + 1 < ruta.size(); ++k) {
-        costo += grafo.distancias.at(ruta[k]).at(ruta[k + 1]);
+        // Un índice negativo se convierte en un valor enorme, que at() rechaza con std::out_of_range.
+        const auto desde = static_cast<std::size_t>(ruta[k]);
+        const auto hasta = static_cast<std::size_t>(ruta[k + 1]);
+        costo += grafo.distancias.at(desde).at(hasta);
     }
     return costo;
 }

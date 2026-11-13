@@ -1,0 +1,19 @@
+{
+  "id": "asimetrica_n4",
+  "unidadDistancia": "kilometros",
+  "tipoCoordenadas": "ninguna",
+  "ubicaciones": [
+    { "id": "ALM", "nombre": "Almacén central" },
+    { "id": "C1", "nombre": "Farmacia Centro" },
+    { "id": "C2", "nombre": "Librería Plaza" },
+    { "id": "C3", "nombre": "Panadería Los Olivos" },
+    { "id": "C4", "nombre": "Ferretería El Sol" }
+  ],
+  "matrizDistancias": [
+    [0, 4, 9, 7, 3],
+    [5, 0, 2, 8, 6],
+    [8, 3, 0, 4, 9],
+    [6, 7, 5, 0, 2],
+    [2, 9, 7, 3, 0]
+  ]
+}

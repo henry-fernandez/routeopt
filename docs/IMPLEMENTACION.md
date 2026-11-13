@@ -31,7 +31,13 @@ La interfaz web, la API HTTP y la integración geográfica corresponden a una ve
 - Entrada y salida estructurada: JSON mediante nlohmann/json.
 - Arquitectura: monolito modular.
 
-nlohmann/json se incorpora como un único archivo de cabecera copiado en `external/`, con versión fija. El proyecto debe compilar sin acceso a Internet.
+nlohmann/json se incorpora como un único archivo de cabecera copiado en `external/` (versión 3.12.0). El proyecto debe compilar sin acceso a Internet.
+
+### Entorno de referencia
+
+- Compilador: g++ de MSYS2 UCRT64, con generador Ninja.
+- Configuración compartida en `CMakePresets.json`: un único preset `release` que compila en `build/`.
+- Con MinGW el enlace es estático (`-static`): el ejecutable no depende de las DLL de MSYS2 y funciona en computadoras sin el compilador instalado.
 
 No se utilizará una base de datos ni un framework complejo para la aplicación.
 
@@ -49,7 +55,8 @@ Estructura inicial propuesta, sujeta a ajustes durante la implementación:
 | `src/experiments/` | Generación de instancias y mediciones     |
 | `src/main.cpp`     | Coordinación de la aplicación             |
 | `tests/`           | Pruebas reproducibles                     |
-| `data/instancias/` | Instancias de referencia y piloto         |
+| `data/instancias/` | Instancias de referencia                  |
+| `data/instancias/piloto/` | Instancias piloto generadas        |
 | `external/`        | Cabecera de nlohmann/json                 |
 | `frontend/`        | Interfaz web, en una versión posterior    |
 
@@ -140,6 +147,14 @@ Reglas de coherencia:
 - Si `tipoCoordenadas` es `ninguna`, la matriz es obligatoria.
 - Las coordenadas geográficas sin matriz no generan distancias; la instancia se rechaza. Las distancias viales corresponden a la integración geográfica posterior.
 - Cuando existan matriz y coordenadas, prevalece la matriz.
+- Con `tipoCoordenadas` = `ninguna`, las coordenadas presentes se conservan, pero no se usan.
+
+Reglas de lectura:
+
+- Los campos desconocidos se rechazan, para detectar erratas como `matrizDistancia`.
+- Si una clave aparece repetida en el mismo objeto, prevalece la última, como hace nlohmann/json.
+- Una instancia inválida se rechaza informando todos los errores encontrados, no solo el primero.
+- Al guardar, solo las instancias con coordenadas cartesianas pueden omitir la matriz, porque se recalcula al cargarlas.
 
 JSON será el formato estructurado de importación, intercambio y exportación. CSV queda fuera del alcance del Avance 2.
 
@@ -148,7 +163,7 @@ JSON será el formato estructurado de importación, intercambio y exportación. 
 ### Instancias y grafos
 
 - Debe existir un almacén y al menos un cliente.
-- Los identificadores deben ser únicos y no vacíos; los nombres, no vacíos.
+- Los identificadores deben ser únicos y no vacíos; los nombres, no vacíos. Un texto formado solo por espacios cuenta como vacío.
 - La matriz debe ser cuadrada y de tamaño `V × V`.
 - La matriz debe ser completa: todas las distancias finitas y no negativas. No se admiten aristas faltantes.
 - La diagonal principal debe contener ceros.
@@ -250,18 +265,21 @@ Ejemplo para la instancia de la sección 5 (costo redondeado; tiempo, memoria y 
 
 Con `NoAplicable`, `LimiteExcedido` o `Error`, `ruta` y `costoTotal` valen `null` y `mensaje` explica el motivo.
 
+`metricas` vale `null` cuando el algoritmo no llegó a ejecutarse (`NoAplicable` o `LimiteExcedido`). Con `Error` después de ejecutarse, por ejemplo por una ruta inválida, las métricas medidas se conservan.
+
 ### Modos de ejecución
 
-Un único ejecutable `routeopt` con dos modos:
+Un único ejecutable `routeopt` con tres modos:
 
 - `resolver`: carga una instancia y ejecuta uno o todos los algoritmos.
 - `experimento`: ejecuta las simulaciones piloto y calcula las comparaciones.
+- `generar`: crea una instancia cartesiana a partir de un número de clientes y una semilla.
 
-Ambos muestran tablas en consola y exportan resultados en JSON. Los argumentos concretos se definirán en el plan de implementación.
+`resolver` y `experimento` muestran tablas en consola y exportan resultados en JSON. Los argumentos de cada modo se documentarán al implementarlo.
 
 ## 10. Pruebas y experimentos
 
-Se utilizarán ejecutables de prueba propios, sin frameworks externos, registrados en CTest.
+Se utilizarán ejecutables de prueba propios, sin frameworks externos, registrados en CTest. Las comprobaciones usan la mini herramienta `tests/Comprobar.h`: cada fallo indica archivo y línea, y la prueba termina con código distinto de 0.
 
 Comprobaciones iniciales:
 
@@ -273,7 +291,9 @@ Comprobaciones iniciales:
 - Comportamiento de Prim + DFS según la simetría y la desigualdad triangular.
 - Funcionamiento de Nearest Neighbor y desempates.
 
-Las instancias piloto se generan una vez con una semilla controlada y se guardan como JSON en `data/instancias/`, junto con su semilla. Los experimentos leen esos archivos, de modo que los resultados no dependen del compilador.
+Las instancias piloto se generan una vez con una semilla controlada y se guardan como JSON en `data/instancias/piloto/`, junto con su semilla. Los experimentos leen esos archivos, de modo que los resultados no dependen del compilador.
+
+Se generan 3 instancias por tamaño (semillas 1, 2 y 3). Cada algoritmo se ejecuta 5 veces por instancia y se reporta la mediana del tiempo; las demás métricas son deterministas.
 
 Tamaños piloto:
 
@@ -282,7 +302,7 @@ Tamaños piloto:
 | Pequeñas  | 5, 7, 9 y 10    | Los cuatro                          |
 | Medianas  | 12, 14, 16 y 18 | Held-Karp, Prim + DFS y Nearest Neighbor |
 
-La cantidad de instancias y repeticiones podrá ajustarse según las primeras mediciones.
+La cantidad de instancias y repeticiones podrá ajustarse según las mediciones.
 
 Las comparaciones oficiales utilizarán compilación Release y un entorno documentado.
 

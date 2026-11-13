@@ -71,6 +71,15 @@ inline const char* aTexto(Algoritmo algoritmo) {
     return "Desconocido";
 }
 
+inline const char* aTexto(TipoCoordenadas tipo) {
+    switch (tipo) {
+        case TipoCoordenadas::Cartesianas: return "cartesianas";
+        case TipoCoordenadas::Geograficas: return "geograficas";
+        case TipoCoordenadas::Ninguna: return "ninguna";
+    }
+    return "desconocido";
+}
+
 inline const char* aTexto(Estado estado) {
     switch (estado) {
         case Estado::Completado: return "Completado";

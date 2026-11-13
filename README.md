@@ -34,23 +34,37 @@ El motor algorítmico es independiente de la interfaz web y de los servicios geo
 
 ## Estado del desarrollo
 
-**Etapa actual:** preparación de la implementación del Avance 2.
+**Etapa actual:** implementación del Avance 2.
 
-Prioridades iniciales:
+| Componente | Estado |
+| --- | --- |
+| Modelo de datos, grafo y validaciones | Implementado y probado |
+| Carga y exportación JSON de instancias y resultados | Implementado y probado |
+| Backtracking y Held-Karp | Pendiente |
+| Prim + DFS y Nearest Neighbor | Pendiente |
+| Ejecutable `routeopt` (`resolver`, `experimento`, `generar`) | Pendiente |
+| Simulaciones piloto y resultados preliminares | Pendiente |
 
-1. Carga y validación de instancias.
-2. Construcción de grafos y matrices.
-3. Implementación de los cuatro algoritmos.
-4. Instrumentación de métricas.
-5. Pruebas reproducibles y comparación preliminar.
+La interfaz web y la integración geográfica se incorporarán en una versión posterior.
 
-La interfaz web y la integración geográfica se incorporarán progresivamente.
+## Compilación y pruebas
 
-## Compilación y ejecución
+Requisitos (entorno de referencia):
 
-El proyecto utilizará CMake y podrá compilarse en Windows mediante un compilador compatible con C++17.
+- MSYS2 con el entorno UCRT64: `g++`, `cmake` (3.21 o superior) y `ninja`.
+- La carpeta `C:\msys64\ucrt64\bin` en el `PATH`.
 
-Las instrucciones concretas de compilación, ejecución y pruebas se incorporarán cuando se configure el proyecto.
+Desde la raíz del proyecto:
+
+```
+cmake --preset release
+cmake --build --preset release
+ctest --preset release
+```
+
+Todo lo generado queda en `build/`. En Visual Studio Code, la extensión CMake Tools detecta el preset **Release (MSYS2 UCRT64 + Ninja)** y permite compilar y ejecutar las pruebas desde la barra inferior.
+
+Las instrucciones de ejecución de `routeopt` se agregarán cuando el ejecutable esté disponible.
 
 ## Documentación
 

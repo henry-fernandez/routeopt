@@ -1,0 +1,11 @@
+{
+  "id": "ejemplo_n3",
+  "unidadDistancia": "unidades",
+  "tipoCoordenadas": "cartesianas",
+  "ubicaciones": [
+    { "id": "ALM", "nombre": "Almacén central", "coordenadas": { "x": 0.0, "y": 0.0 } },
+    { "id": "C1", "nombre": "Bodega Norte", "coordenadas": { "x": 2.0, "y": 7.5 } },
+    { "id": "C2", "nombre": "Tienda Sur", "coordenadas": { "x": -3.0, "y": -4.0 } },
+    { "id": "C3", "nombre": "Mercado Este", "coordenadas": { "x": 6.0, "y": 1.0 } }
+  ]
+}

@@ -28,6 +28,9 @@ add_library(routeopt_lib STATIC
     src/core/Numerico.cpp
     src/core/Grafo.cpp
     src/core/Validacion.cpp
+    src/io/Archivos.cpp
+    src/io/JsonInstancia.cpp
+    src/io/JsonResultado.cpp
 )
 target_include_directories(routeopt_lib PUBLIC src)
 # nlohmann/json se marca como SYSTEM para no mezclar sus avisos con los nuestros.
@@ -39,8 +42,11 @@ enable_testing()
 function(agregar_prueba nombre)
     add_executable(${nombre} tests/${nombre}.cpp)
     target_link_libraries(${nombre} PRIVATE routeopt_lib)
+    # Carpeta raíz del proyecto, para que las pruebas encuentren data/instancias/.
+    target_compile_definitions(${nombre} PRIVATE ROUTEOPT_DIR_FUENTE="${PROJECT_SOURCE_DIR}")
     add_test(NAME ${nombre} COMMAND ${nombre})
 endfunction()
 
 agregar_prueba(test_numerico)
 agregar_prueba(test_validacion)
+agregar_prueba(test_json)

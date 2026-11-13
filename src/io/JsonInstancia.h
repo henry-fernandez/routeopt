@@ -1,0 +1,41 @@
+#pragma once
+
+// Contrato de entrada JSON de instancias (ver docs/IMPLEMENTACION.md, sección 5).
+
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+#include "core/Modelo.h"
+
+namespace routeopt {
+
+// Instancia que no se pudo cargar. Contiene todos los errores encontrados, no solo el primero.
+class ErrorInstancia : public std::runtime_error {
+public:
+    explicit ErrorInstancia(std::vector<std::string> errores);
+    const std::vector<std::string>& errores() const { return errores_; }
+
+private:
+    std::vector<std::string> errores_;
+};
+
+// Convierte el JSON en una instancia lista para los algoritmos:
+//   1. comprueba los campos y sus tipos (los campos desconocidos se rechazan para detectar erratas);
+//   2. aplica las reglas de coherencia: la matriz, si existe, prevalece; sin matriz, solo las
+//      coordenadas cartesianas permiten calcular distancias euclidianas;
+//   3. valida la instancia completa con validarInstancia().
+// Lanza ErrorInstancia si algo falla.
+Instancia instanciaDesdeJson(const nlohmann::json& json);
+Instancia leerInstanciaDesdeTexto(const std::string& texto);
+Instancia cargarInstancia(const std::string& rutaArchivo);
+
+// incluirMatriz = false omite matrizDistancias; solo se permite con coordenadas cartesianas,
+// porque al volver a cargar la matriz se recalcula a partir de ellas. En otro caso lanza
+// std::invalid_argument.
+nlohmann::ordered_json instanciaAJson(const Instancia& instancia, bool incluirMatriz);
+void guardarInstancia(const Instancia& instancia, const std::string& rutaArchivo, bool incluirMatriz);
+
+}  // namespace routeopt

@@ -170,6 +170,22 @@ void probarValidarInstancia() {
     sinNombre.ubicaciones[2].nombre = "";
     COMPROBAR(contieneTexto(validarInstancia(sinNombre), "posición 2 no tiene nombre"));
 
+    // Un texto formado solo por espacios cuenta como vacío.
+    Instancia enBlanco = instanciaEjemploN3();
+    enBlanco.id = "   ";
+    enBlanco.ubicaciones[1].id = " \t";
+    enBlanco.ubicaciones[3].nombre = "  ";
+    const auto erroresEnBlanco = validarInstancia(enBlanco);
+    COMPROBAR(contieneTexto(erroresEnBlanco, "La instancia no tiene identificador"));
+    COMPROBAR(contieneTexto(erroresEnBlanco, "posición 1 no tiene identificador"));
+    COMPROBAR(contieneTexto(erroresEnBlanco, "posición 3 no tiene nombre"));
+    COMPROBAR(erroresEnBlanco.size() == 3);
+
+    // Espacios dentro de un texto con contenido sí están permitidos.
+    Instancia conEspacios = instanciaEjemploN3();
+    conEspacios.ubicaciones[1].id = "C 1";
+    COMPROBAR(validarInstancia(conEspacios).empty());
+
     Instancia faltanCoordenadas = instanciaEjemploN3();
     faltanCoordenadas.ubicaciones[3].coordenadas.reset();
     COMPROBAR(contieneTexto(validarInstancia(faltanCoordenadas), "posición 3 no tiene coordenadas"));
