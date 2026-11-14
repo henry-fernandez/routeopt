@@ -7,6 +7,8 @@
 // Funciona con matrices asimétricas: usa la distancia en el sentido del viaje, d(actual, j).
 // Desempate: ante distancias iguales se elige el cliente de menor índice.
 
+#include <limits>
+
 #include "algorithms/Algoritmos.h"
 
 namespace routeopt {
@@ -24,14 +26,15 @@ SolucionAlgoritmo resolverNearestNeighbor(const Grafo& grafo) {
 
     std::size_t actual = 0;
     for (std::size_t paso = 0; paso < n; ++paso) {
-        std::size_t elegido = 0;  // 0 significa "aún no elegido" (el almacén nunca es candidato).
-        double distanciaElegida = 0.0;
+        // Buscar el cliente no visitado más cercano a la posición actual.
+        std::size_t elegido = 0;
+        double distanciaElegida = std::numeric_limits<double>::infinity();
         for (std::size_t j = 1; j <= n; ++j) {
             if (visitado[j]) {
                 continue;
             }
             ++operaciones;
-            if (elegido == 0 || d[actual][j] < distanciaElegida) {  // Estricto: gana el menor índice.
+            if (d[actual][j] < distanciaElegida) {  // Estricto: ante un empate gana el menor índice.
                 elegido = j;
                 distanciaElegida = d[actual][j];
             }

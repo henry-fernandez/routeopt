@@ -11,8 +11,18 @@ ordered_json resultadoAJson(const Resultado& resultado, const std::string& idIns
     salida["instancia"] = idInstancia;
     salida["algoritmo"] = aTexto(resultado.algoritmo);
     salida["estado"] = aTexto(resultado.estado);
-    salida["ruta"] = resultado.ruta.empty() ? ordered_json(nullptr) : ordered_json(resultado.ruta);
-    salida["costoTotal"] = resultado.costoTotal ? ordered_json(*resultado.costoTotal) : ordered_json(nullptr);
+
+    if (resultado.ruta.empty()) {
+        salida["ruta"] = nullptr;
+    } else {
+        salida["ruta"] = resultado.ruta;
+    }
+
+    if (resultado.costoTotal) {
+        salida["costoTotal"] = *resultado.costoTotal;
+    } else {
+        salida["costoTotal"] = nullptr;
+    }
 
     if (resultado.metricas) {
         const Metricas& m = *resultado.metricas;
@@ -20,14 +30,21 @@ ordered_json resultadoAJson(const Resultado& resultado, const std::string& idIns
         metricas["tiempoMs"] = m.tiempoMs;
         metricas["memoriaBytes"] = m.memoriaBytes;
         metricas["operaciones"] = m.operaciones;
-        metricas["estadosProcesados"] =
-            m.estadosProcesados ? ordered_json(*m.estadosProcesados) : ordered_json(nullptr);
+        if (m.estadosProcesados) {
+            metricas["estadosProcesados"] = *m.estadosProcesados;
+        } else {
+            metricas["estadosProcesados"] = nullptr;
+        }
         salida["metricas"] = metricas;
     } else {
         salida["metricas"] = nullptr;
     }
 
-    salida["mensaje"] = resultado.mensaje.empty() ? ordered_json(nullptr) : ordered_json(resultado.mensaje);
+    if (resultado.mensaje.empty()) {
+        salida["mensaje"] = nullptr;
+    } else {
+        salida["mensaje"] = resultado.mensaje;
+    }
     return salida;
 }
 

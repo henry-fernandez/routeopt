@@ -65,18 +65,24 @@ OpcionesResolver leerOpcionesResolver(const std::vector<std::string>& argumentos
     for (std::size_t i = 0; i < argumentos.size(); ++i) {
         const std::string& argumento = argumentos[i];
         if (argumento == "--algoritmo" || argumento == "--salida") {
+            // La opción va seguida de su valor, que no puede faltar, estar vacío ni ser otra opción.
             if (i + 1 >= argumentos.size() || esOpcion(argumentos[i + 1]) || argumentos[i + 1].empty()) {
                 throw ErrorUso("Falta el valor de " + argumento);
             }
-            const std::string& valor = argumentos[++i];
-            bool& yaIndicada = argumento == "--algoritmo" ? hayAlgoritmo : haySalida;
-            if (yaIndicada) {
-                throw ErrorUso("La opción " + argumento + " está repetida");
-            }
-            yaIndicada = true;
+            ++i;  // Avanzar al valor de la opción.
+            const std::string& valor = argumentos[i];
+
             if (argumento == "--algoritmo") {
+                if (hayAlgoritmo) {
+                    throw ErrorUso("La opción --algoritmo está repetida");
+                }
+                hayAlgoritmo = true;
                 opciones.algoritmos = algoritmosDesdeNombre(valor);
             } else {
+                if (haySalida) {
+                    throw ErrorUso("La opción --salida está repetida");
+                }
+                haySalida = true;
                 opciones.rutaSalida = valor;
             }
         } else if (esOpcion(argumento)) {
@@ -101,30 +107,31 @@ OpcionesResolver leerOpcionesResolver(const std::vector<std::string>& argumentos
 // Tabla en consola
 // ---------------------------------------------------------------------------------------------
 
-// Cantidad de caracteres visibles de un texto UTF-8: se cuentan todos los bytes salvo los de
-// continuación (forma 10xxxxxx), para que las tildes no descuadren las columnas.
-std::size_t anchoVisible(const std::string& texto) {
-    return static_cast<std::size_t>(std::count_if(texto.begin(), texto.end(), [](char c) {
-        return (static_cast<unsigned char>(c) & 0xC0) != 0x80;
-    }));
-}
-
-// La primera fila es el encabezado. Las columnas desde `primeraNumerica` se alinean a la derecha.
+// La primera fila es el encabezado y todas las filas tienen las mismas columnas. Las columnas desde
+// `primeraNumerica` se alinean a la derecha. El ancho se mide con size(), que cuenta bytes: sirve
+// porque las celdas son texto ASCII (nombres de algoritmos, estados y números, sin tildes).
 void imprimirTabla(std::ostream& salida, const std::vector<std::vector<std::string>>& filas,
                    std::size_t primeraNumerica) {
-    std::vector<std::size_t> anchos;
-    for (const auto& fila : filas) {
-        anchos.resize(std::max(anchos.size(), fila.size()), 0);
+    // Ancho de cada columna: el de su celda más larga.
+    std::vector<std::size_t> anchos(filas[0].size(), 0);
+    for (const std::vector<std::string>& fila : filas) {
         for (std::size_t c = 0; c < fila.size(); ++c) {
-            anchos[c] = std::max(anchos[c], anchoVisible(fila[c]));
+            anchos[c] = std::max(anchos[c], fila[c].size());
         }
     }
 
     for (std::size_t f = 0; f < filas.size(); ++f) {
         for (std::size_t c = 0; c < filas[f].size(); ++c) {
             const std::string& celda = filas[f][c];
-            const std::string relleno(anchos[c] - anchoVisible(celda), ' ');
-            salida << (c == 0 ? "" : "  ") << (c >= primeraNumerica ? relleno + celda : celda + relleno);
+            const std::string relleno(anchos[c] - celda.size(), ' ');
+            if (c > 0) {
+                salida << "  ";  // Separación entre columnas.
+            }
+            if (c >= primeraNumerica) {
+                salida << relleno << celda;  // Números: alineados a la derecha.
+            } else {
+                salida << celda << relleno;
+            }
         }
         salida << '\n';
         if (f == 0) {  // Línea bajo el encabezado.
@@ -157,7 +164,11 @@ std::string memoriaLegible(std::size_t bytes) {
 std::string rutaConIds(const std::vector<int>& ruta, const Instancia& instancia) {
     std::string texto;
     for (std::size_t k = 0; k < ruta.size(); ++k) {
-        texto += (k == 0 ? "" : " -> ") + instancia.ubicaciones.at(static_cast<std::size_t>(ruta[k])).id;
+        if (k > 0) {
+            texto += " -> ";
+        }
+        const auto posicion = static_cast<std::size_t>(ruta[k]);
+        texto += instancia.ubicaciones.at(posicion).id;
     }
     return texto;
 }
@@ -183,21 +194,29 @@ void imprimirResultados(std::ostream& salida, const Instancia& instancia, const 
     }
     imprimirTabla(salida, filas, 2);
 
-    bool hayRutas = false;
+    // Cada título se imprime solo si hay al menos una ruta (o un mensaje) que mostrar.
+    bool tituloRutasImpreso = false;
     for (const Resultado& r : resultados) {
-        if (!r.ruta.empty()) {
-            salida << (hayRutas ? "" : "\nRutas:\n") << "  " << aTexto(r.algoritmo) << ": "
-                   << rutaConIds(r.ruta, instancia) << '\n';
-            hayRutas = true;
+        if (r.ruta.empty()) {
+            continue;
         }
+        if (!tituloRutasImpreso) {
+            salida << "\nRutas:\n";
+            tituloRutasImpreso = true;
+        }
+        salida << "  " << aTexto(r.algoritmo) << ": " << rutaConIds(r.ruta, instancia) << '\n';
     }
-    bool hayMensajes = false;
+
+    bool tituloMensajesImpreso = false;
     for (const Resultado& r : resultados) {
-        if (!r.mensaje.empty()) {
-            salida << (hayMensajes ? "" : "\nMensajes:\n") << "  " << aTexto(r.algoritmo) << ": " << r.mensaje
-                   << '\n';
-            hayMensajes = true;
+        if (r.mensaje.empty()) {
+            continue;
         }
+        if (!tituloMensajesImpreso) {
+            salida << "\nMensajes:\n";
+            tituloMensajesImpreso = true;
+        }
+        salida << "  " << aTexto(r.algoritmo) << ": " << r.mensaje << '\n';
     }
 }
 

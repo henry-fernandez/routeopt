@@ -21,6 +21,12 @@ Resultado sinEjecutar(Algoritmo algoritmo, Estado estado, const std::string& men
     return resultado;  // Sin ruta, costo ni métricas: el algoritmo no llegó a ejecutarse.
 }
 
+Resultado limiteExcedido(Algoritmo algoritmo, std::size_t clientes, std::size_t maximo) {
+    return sinEjecutar(algoritmo, Estado::LimiteExcedido,
+                       "La instancia tiene " + std::to_string(clientes) + " clientes y el límite de " +
+                           aTexto(algoritmo) + " es " + std::to_string(maximo));
+}
+
 }  // namespace
 
 Resultado ejecutarAlgoritmo(Algoritmo algoritmo, const Grafo& grafo) {
@@ -32,16 +38,11 @@ Resultado ejecutarAlgoritmo(Algoritmo algoritmo, const Grafo& grafo) {
 
     // 2. Límites de tamaño de los algoritmos exactos.
     const std::size_t n = grafo.numClientes();
-    const auto limite = [&](std::size_t maximo) {
-        return sinEjecutar(algoritmo, Estado::LimiteExcedido,
-                           "La instancia tiene " + std::to_string(n) + " clientes y el límite de " +
-                               aTexto(algoritmo) + " es " + std::to_string(maximo));
-    };
     if (algoritmo == Algoritmo::Backtracking && n > kMaxClientesBacktracking) {
-        return limite(kMaxClientesBacktracking);
+        return limiteExcedido(algoritmo, n, kMaxClientesBacktracking);
     }
     if (algoritmo == Algoritmo::HeldKarp && n > kMaxClientesHeldKarp) {
-        return limite(kMaxClientesHeldKarp);
+        return limiteExcedido(algoritmo, n, kMaxClientesHeldKarp);
     }
 
     // 3. Condiciones de aplicabilidad de Prim + DFS, fuera de la medición de tiempo.
@@ -52,9 +53,11 @@ Resultado ejecutarAlgoritmo(Algoritmo algoritmo, const Grafo& grafo) {
                                "La matriz es asimétrica: Prim + DFS requiere distancias simétricas "
                                "(un árbol de expansión mínima se define sobre un grafo no dirigido)");
         }
-        mensajeGarantia = cumpleDesigualdadTriangular(grafo)
-                              ? "Se cumple la desigualdad triangular: el costo es como máximo 2 veces el óptimo"
-                              : "No se cumple la desigualdad triangular: sin garantía de aproximación";
+        if (cumpleDesigualdadTriangular(grafo)) {
+            mensajeGarantia = "Se cumple la desigualdad triangular: el costo es como máximo 2 veces el óptimo";
+        } else {
+            mensajeGarantia = "No se cumple la desigualdad triangular: sin garantía de aproximación";
+        }
     }
 
     // 4. Ejecución medida: el cronómetro cubre solo la llamada al algoritmo.

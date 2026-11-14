@@ -81,8 +81,10 @@ std::vector<std::string> validarInstancia(const Instancia& instancia) {
         const std::string referencia = "La ubicación en la posición " + std::to_string(i);
         if (estaEnBlanco(u.id)) {
             errores.push_back(referencia + " no tiene identificador");
-        } else if (!idsVistos.insert(u.id).second) {
+        } else if (idsVistos.count(u.id) > 0) {
             errores.push_back(referencia + " repite el identificador '" + u.id + "'");
+        } else {
+            idsVistos.insert(u.id);
         }
         if (estaEnBlanco(u.nombre)) {
             errores.push_back(referencia + " no tiene nombre");

@@ -20,9 +20,8 @@
 namespace routeopt {
 
 // Si alguien sube el límite de clientes, la compilación falla antes de que las estructuras se desborden.
+// Con 31 clientes como máximo, el índice de un cliente también cabe en int8_t (hasta 127).
 static_assert(kMaxClientesHeldKarp <= 31, "Las máscaras de 32 bits admiten como máximo 31 clientes");
-static_assert(kMaxClientesHeldKarp <= static_cast<std::size_t>(std::numeric_limits<std::int8_t>::max()),
-              "La tabla de predecesores usa int8_t: el índice de cliente debe caber en 1 byte");
 
 SolucionAlgoritmo resolverHeldKarp(const Grafo& grafo) {
     const auto& d = grafo.distancias;
