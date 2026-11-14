@@ -88,6 +88,7 @@ double mediana(std::vector<double> valores) {
     if (valores.empty()) {
         throw std::invalid_argument("La mediana necesita al menos un valor");
     }
+    // Se ordena una copia: el parámetro se recibe por valor, así la lista original no cambia.
     std::sort(valores.begin(), valores.end());
     const std::size_t mitad = valores.size() / 2;
     if (valores.size() % 2 == 1) {
@@ -109,6 +110,7 @@ std::vector<RegistroExperimento> ejecutarExperimento(const std::vector<Instancia
             deLaInstancia.push_back(medir(instancia, algoritmo, repeticiones));
         }
         calcularDesviaciones(deLaInstancia);
+        // Agrega los cuatro registros de esta instancia al final de la lista general.
         registros.insert(registros.end(), deLaInstancia.begin(), deLaInstancia.end());
     }
     return registros;

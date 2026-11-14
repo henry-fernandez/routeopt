@@ -31,6 +31,10 @@ inline bool contiene(const std::string& texto, const std::string& fragmento) {
 
 }  // namespace prueba
 
+// COMPROBAR es una macro y no una función porque necesita el archivo y la línea donde se usa
+// (__FILE__, __LINE__) y el texto de la condición (#condicion la convierte en texto). El
+// do { ... } while (0) hace que se comporte como una sola instrucción, incluso dentro de un if
+// sin llaves.
 #define COMPROBAR(condicion)                                                        \
     do {                                                                            \
         ++prueba::comprobaciones;                                                   \
@@ -40,6 +44,8 @@ inline bool contiene(const std::string& texto, const std::string& fragmento) {
         }                                                                           \
     } while (0)
 
+// Como COMPROBAR, pero compara dos double con la tolerancia de casiIguales() y, si fallan,
+// muestra los dos valores.
 #define COMPROBAR_CERCANO(obtenido, esperado)                                         \
     do {                                                                              \
         ++prueba::comprobaciones;                                                     \

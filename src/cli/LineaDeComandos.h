@@ -11,10 +11,14 @@
 
 namespace routeopt {
 
-// Códigos de salida del programa.
+// Códigos de salida del programa:
+//   0: ejecución correcta (NoAplicable y LimiteExcedido son respuestas esperadas);
+//   1: archivo o carpeta ilegible, instancia inválida, fallo al guardar, algún algoritmo con estado
+//      Error o algoritmos exactos que no coinciden;
+//   2: argumentos incorrectos.
 constexpr int kSalidaExito = 0;
-constexpr int kSalidaError = 1;           // Archivo ilegible, instancia inválida o algoritmo con estado Error.
-constexpr int kSalidaUsoIncorrecto = 2;   // Argumentos incorrectos.
+constexpr int kSalidaError = 1;
+constexpr int kSalidaUsoIncorrecto = 2;
 
 // argumentos: lo escrito después del nombre del programa, por ejemplo {"resolver", "a.json"}.
 // Nunca lanza excepciones: todo error se informa en `errores` y se refleja en el código devuelto.

@@ -1,4 +1,5 @@
-// Pruebas de la tolerancia numérica usada para comparar costos.
+// Pruebas básicas: la tolerancia numérica con que se comparan los costos, los textos del modelo y la
+// copia de nlohmann/json.
 
 #include "Comprobar.h"
 #include "core/Modelo.h"
@@ -30,14 +31,14 @@ int main() {
     // Simetría de la comparación.
     COMPROBAR(casiIguales(1.0 + 1e-10, 1.0) == casiIguales(1.0, 1.0 + 1e-10));
 
-    // El modelo compila y sus textos coinciden con el contrato JSON.
+    // Un grafo vacío no tiene vértices, y los textos del modelo coinciden con los del contrato JSON.
     routeopt::Grafo grafo;
     COMPROBAR(grafo.numVertices() == 0);
     COMPROBAR(grafo.numClientes() == 0);
     COMPROBAR(std::string(routeopt::aTexto(routeopt::Algoritmo::HeldKarp)) == "HeldKarp");
     COMPROBAR(std::string(routeopt::aTexto(routeopt::Estado::LimiteExcedido)) == "LimiteExcedido");
 
-    // La cabecera nlohmann/json incluida en external/ está disponible y funciona.
+    // La copia de nlohmann/json en external/ lee un JSON correctamente.
     const auto json = nlohmann::json::parse(R"({"coordenadas": {"x": 2.0, "y": 7.5}})");
     COMPROBAR(json["coordenadas"]["y"].get<double>() == 7.5);
 

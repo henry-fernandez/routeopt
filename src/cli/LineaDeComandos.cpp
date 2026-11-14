@@ -35,15 +35,15 @@ const char* const kUso =
 
 constexpr std::uint64_t kRepeticionesPorDefecto = 5;
 
-// Argumentos incorrectos: se informan junto con el modo de uso.
+// Error de argumentos: se informa junto con el modo de uso y devuelve el código 2. Es un tipo propio
+// para distinguirlo de los demás errores en el catch; "using" hereda los constructores de
+// std::runtime_error.
 class ErrorUso : public std::runtime_error {
 public:
     using std::runtime_error::runtime_error;
 };
 
-// ---------------------------------------------------------------------------------------------
-// Lectura de argumentos
-// ---------------------------------------------------------------------------------------------
+// Lectura de argumentos: separar posicionales y opciones, y convertir sus valores.
 
 // Argumentos de un modo: los posicionales (un archivo o una carpeta) y las opciones "--nombre valor".
 struct ArgumentosModo {
@@ -52,7 +52,7 @@ struct ArgumentosModo {
 };
 
 bool esOpcion(const std::string& argumento) {
-    return argumento.rfind("--", 0) == 0;
+    return argumento.rfind("--", 0) == 0;  // ¿Empieza con "--"? (C++17 no tiene starts_with).
 }
 
 // Separa posicionales y opciones. Rechaza las opciones que el modo no admite, las repetidas y las
@@ -75,7 +75,7 @@ ArgumentosModo separarArgumentos(const std::vector<std::string>& argumentos, con
         if (i + 1 >= argumentos.size() || argumentos[i + 1].empty() || esOpcion(argumentos[i + 1])) {
             throw ErrorUso("Falta el valor de " + argumento);
         }
-        ++i;  // Avanzar al valor de la opción.
+        ++i;
         resultado.opciones[argumento] = argumentos[i];
     }
     return resultado;
@@ -122,6 +122,7 @@ std::uint64_t leerEntero(const std::string& texto, const std::string& opcion, st
 
     std::uint64_t valor = 0;
     try {
+        // stoull convierte el texto en un entero de 64 bits sin signo; lanza out_of_range si no cabe.
         valor = std::stoull(texto);
     } catch (const std::out_of_range&) {
         throw ErrorUso("El valor de " + opcion + " es demasiado grande: '" + texto + "'");
@@ -142,9 +143,7 @@ std::vector<Algoritmo> algoritmosDesdeNombre(const std::string& nombre) {
                    "'. Valores válidos: backtracking, heldkarp, primdfs, nearest, todos");
 }
 
-// ---------------------------------------------------------------------------------------------
-// Tablas en consola
-// ---------------------------------------------------------------------------------------------
+// Tablas en consola.
 
 // La primera fila es el encabezado y todas las filas tienen las mismas columnas. Las columnas desde
 // `primeraNumerica` se alinean a la derecha. El ancho se mide con size(), que cuenta bytes: sirve
@@ -163,9 +162,9 @@ void imprimirTabla(std::ostream& salida, const std::vector<std::vector<std::stri
     for (std::size_t f = 0; f < filas.size(); ++f) {
         for (std::size_t c = 0; c < filas[f].size(); ++c) {
             const std::string& celda = filas[f][c];
-            const std::string relleno(anchos[c] - celda.size(), ' ');
+            const std::string relleno(anchos[c] - celda.size(), ' ');  // Texto de n espacios.
             if (c > 0) {
-                salida << "  ";  // Separación entre columnas.
+                salida << "  ";
             }
             if (c >= primeraNumerica) {
                 salida << relleno << celda;  // Números: alineados a la derecha.
@@ -185,11 +184,13 @@ void imprimirTabla(std::ostream& salida, const std::vector<std::vector<std::stri
 }
 
 std::string conDecimales(double valor, int decimales) {
+    // fixed + setprecision: siempre la misma cantidad de decimales (30.6899, no 30.69 ni 3.07e+01).
     std::ostringstream texto;
     texto << std::fixed << std::setprecision(decimales) << valor;
     return texto.str();
 }
 
+// En KB y MB de 1024 bytes.
 std::string memoriaLegible(std::size_t bytes) {
     if (bytes < 1024) {
         return std::to_string(bytes) + " B";
@@ -215,11 +216,12 @@ std::vector<std::string> celdasResultado(const Resultado& r) {
         celdas.push_back(std::to_string(r.metricas->operaciones));
         celdas.push_back(r.metricas->estadosProcesados ? std::to_string(*r.metricas->estadosProcesados) : "-");
     } else {
-        celdas.insert(celdas.end(), {"-", "-", "-", "-"});
+        celdas.insert(celdas.end(), {"-", "-", "-", "-"});  // Tiempo, memoria, operaciones y estados.
     }
     return celdas;
 }
 
+// La ruta con los id de las ubicaciones, por ejemplo: ALM -> C2 -> C3 -> C1 -> ALM.
 std::string rutaConIds(const std::vector<int>& ruta, const Instancia& instancia) {
     std::string texto;
     for (std::size_t k = 0; k < ruta.size(); ++k) {
@@ -237,6 +239,7 @@ void imprimirResultados(std::ostream& salida, const Instancia& instancia, const 
            << " clientes, distancias en " << instancia.unidadDistancia << ")\n\n";
 
     std::vector<std::string> encabezado{"Algoritmo"};
+    // Agrega las columnas comunes al final del encabezado.
     encabezado.insert(encabezado.end(), kEncabezadosResultado.begin(), kEncabezadosResultado.end());
     std::vector<std::vector<std::string>> filas{encabezado};
     for (const Resultado& r : resultados) {
@@ -300,9 +303,7 @@ void imprimirExperimento(std::ostream& salida, const std::vector<RegistroExperim
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Modos
-// ---------------------------------------------------------------------------------------------
+// Los tres modos del programa.
 
 int modoResolver(const ArgumentosModo& argumentos, std::ostream& salida, std::ostream& errores) {
     const std::string rutaInstancia = unicoPosicional(argumentos, "el archivo de la instancia");
@@ -400,6 +401,7 @@ int ejecutarLineaDeComandos(const std::vector<std::string>& argumentos, std::ost
             return kSalidaExito;
         }
 
+        // Los argumentos sin el nombre del modo.
         const std::vector<std::string> resto(argumentos.begin() + 1, argumentos.end());
         if (modo == "resolver") {
             return modoResolver(separarArgumentos(resto, {"--algoritmo", "--salida"}), salida, errores);
@@ -412,6 +414,8 @@ int ejecutarLineaDeComandos(const std::vector<std::string>& argumentos, std::ost
         }
         throw ErrorUso("Modo desconocido '" + modo + "'");
     } catch (const ErrorUso& error) {
+        // El orden de los catch importa: ErrorUso también es un runtime_error, así que este catch debe
+        // ir antes que el general o nunca se usaría.
         errores << "Error: " << error.what() << "\n\n" << kUso;
         return kSalidaUsoIncorrecto;
     } catch (const std::exception& error) {

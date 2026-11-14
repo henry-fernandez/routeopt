@@ -108,6 +108,7 @@ void probarErroresDeUso() {
         std::string mensajeEsperado;
     };
     const std::vector<Caso> casos{
+        // sin modo, modo desconocido y resolver
         {{}, "Falta el modo de ejecución"},
         {{"optimizar"}, "Modo desconocido 'optimizar'"},
         {{"resolver"}, "Falta el archivo de la instancia"},
