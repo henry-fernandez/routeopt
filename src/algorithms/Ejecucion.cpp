@@ -88,7 +88,12 @@ Resultado ejecutarAlgoritmo(Algoritmo algoritmo, const Grafo& grafo) {
 
     Resultado resultado;
     resultado.algoritmo = algoritmo;
-    resultado.metricas = Metricas{tiempoMs, solucion.memoriaBytes, solucion.operaciones, solucion.estadosProcesados};
+    Metricas metricas;
+    metricas.tiempoMs = tiempoMs;
+    metricas.memoriaBytes = solucion.memoriaBytes;
+    metricas.operaciones = solucion.operaciones;
+    metricas.estadosProcesados = solucion.estadosProcesados;
+    resultado.metricas = metricas;
 
     // 5. Validación de la ruta y costo con la función compartida.
     const std::string motivo = validarRuta(grafo, solucion.ruta);

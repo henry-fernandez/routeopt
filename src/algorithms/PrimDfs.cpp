@@ -19,6 +19,19 @@
 
 namespace routeopt {
 
+namespace {
+
+// Recorrido en preorden: primero el vértice y después cada uno de sus hijos, en orden creciente.
+void recorrerEnPreorden(const std::vector<std::vector<std::size_t>>& hijos, std::size_t u,
+                        std::vector<int>& ruta) {
+    ruta.push_back(static_cast<int>(u));
+    for (const std::size_t hijo : hijos[u]) {
+        recorrerEnPreorden(hijos, hijo, ruta);
+    }
+}
+
+}  // namespace
+
 SolucionAlgoritmo resolverPrimDfs(const Grafo& grafo) {
     const auto& d = grafo.distancias;
     const std::size_t V = grafo.numVertices();
@@ -26,8 +39,9 @@ SolucionAlgoritmo resolverPrimDfs(const Grafo& grafo) {
 
     // --- Prim ---
     // clave[v]: costo de la arista más barata que conecta v con el árbol; padre[v]: su otro extremo.
+    // padre[0] no se usa: el almacén es la raíz del árbol.
     std::vector<double> clave(V, std::numeric_limits<double>::infinity());
-    std::vector<int> padre(V, -1);
+    std::vector<std::size_t> padre(V, 0);
     std::vector<char> enArbol(V, 0);
     clave[0] = 0.0;
 
@@ -46,40 +60,30 @@ SolucionAlgoritmo resolverPrimDfs(const Grafo& grafo) {
             ++operaciones;
             if (d[u][v] < clave[v]) {
                 clave[v] = d[u][v];
-                padre[v] = static_cast<int>(u);
+                padre[v] = u;
             }
         }
     }
 
     // Lista de hijos de cada vértice; al recorrer v en orden creciente quedan ordenados.
-    std::vector<std::vector<int>> hijos(V);
+    std::vector<std::vector<std::size_t>> hijos(V);
     for (std::size_t v = 1; v < V; ++v) {
-        hijos[static_cast<std::size_t>(padre[v])].push_back(static_cast<int>(v));
+        hijos[padre[v]].push_back(v);
     }
 
-    // --- DFS en preorden con pila explícita ---
+    // --- DFS en preorden desde el almacén ---
     std::vector<int> ruta;
     ruta.reserve(V + 1);
-    std::vector<int> pila{0};
-    pila.reserve(V);
-    while (!pila.empty()) {
-        const int u = pila.back();
-        pila.pop_back();
-        ruta.push_back(u);
-        const auto& hijosDeU = hijos[static_cast<std::size_t>(u)];
-        // Se apilan al revés para que el hijo de menor índice salga primero.
-        for (auto it = hijosDeU.rbegin(); it != hijosDeU.rend(); ++it) {
-            pila.push_back(*it);
-        }
-    }
-    ruta.push_back(0);
+    recorrerEnPreorden(hijos, 0, ruta);
+    ruta.push_back(0);  // Volver al almacén.
 
     SolucionAlgoritmo solucion;
     solucion.ruta = ruta;
     solucion.operaciones = operaciones;
-    // clave + padre + enArbol + listas de hijos (V listas, V - 1 hijos en total) + pila + ruta.
-    solucion.memoriaBytes = V * sizeof(double) + V * sizeof(int) + V * sizeof(char) +
-                            V * sizeof(std::vector<int>) + (V - 1) * sizeof(int) + V * sizeof(int) +
+    // clave + padre + enArbol + listas de hijos (V listas, V - 1 hijos en total) + ruta. Como en
+    // Backtracking, no incluye la pila de llamadas recursivas, cuyo tamaño depende del compilador.
+    solucion.memoriaBytes = V * sizeof(double) + V * sizeof(std::size_t) + V * sizeof(char) +
+                            V * sizeof(std::vector<std::size_t>) + (V - 1) * sizeof(std::size_t) +
                             ruta.size() * sizeof(int);
     return solucion;
 }

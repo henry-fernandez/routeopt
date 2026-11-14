@@ -234,7 +234,7 @@ Si `n` supera el límite, el algoritmo no se ejecuta y devuelve `LimiteExcedido`
 ## 8. Instrumentación y comparación
 
 - **Tiempo:** `std::chrono::steady_clock`.
-- **Memoria:** estimación en bytes de las estructuras principales de cada algoritmo (tablas, pilas, marcas de visitados, árbol). Se excluye la matriz de entrada, común a todos. En Backtracking no se incluye la pila de llamadas recursivas (profundidad `n`), cuyo tamaño por llamada depende del compilador. Held-Karp usa una tabla de costos (`double`) y una de predecesores (1 byte) de `2ⁿ · n` posiciones: unos 40 MB con 18 clientes y 180 MB con 20.
+- **Memoria:** estimación en bytes de las estructuras principales de cada algoritmo (tablas, rutas, marcas de visitados, árbol). Se excluye la matriz de entrada, común a todos. En Backtracking y en el DFS de Prim no se incluye la pila de llamadas recursivas, cuyo tamaño por llamada depende del compilador. Held-Karp usa una tabla de costos (`double`) y una de predecesores (1 byte) de `2ⁿ · n` posiciones: unos 40 MB con 18 clientes y 180 MB con 20.
 - **Operaciones:** cada consulta a la matriz de distancias realizada por el algoritmo, contada igual en los cuatro. Se excluye el cálculo final del costo con la función compartida.
 - **Estados procesados:** nodos explorados en Backtracking; estados (subconjunto, último cliente) calculados en Held-Karp; ausente en Prim + DFS y Nearest Neighbor.
 - **Costo:** función común aplicada a la ruta.

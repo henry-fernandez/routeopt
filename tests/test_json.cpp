@@ -225,7 +225,7 @@ void probarErroresDeValidacion() {
     try {
         cargarInstancia(kDirInstancias + "no_existe.json");
     } catch (const std::runtime_error& error) {
-        lanzo = std::string(error.what()).find("No se pudo abrir") != std::string::npos;
+        lanzo = prueba::contiene(error.what(), "No se pudo abrir");
     }
     COMPROBAR(lanzo);
 }

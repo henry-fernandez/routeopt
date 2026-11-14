@@ -3,6 +3,7 @@
 #include <cctype>
 #include <cmath>
 #include <set>
+#include <stdexcept>
 
 namespace routeopt {
 
@@ -139,10 +140,12 @@ std::string validarRuta(const Grafo& grafo, const std::vector<int>& ruta) {
 double calcularCostoRuta(const Grafo& grafo, const std::vector<int>& ruta) {
     double costo = 0.0;
     for (std::size_t k = 0; k + 1 < ruta.size(); ++k) {
-        // Un índice negativo se convierte en un valor enorme, que at() rechaza con std::out_of_range.
+        if (ruta[k] < 0 || ruta[k + 1] < 0) {
+            throw std::out_of_range("La ruta contiene un índice negativo");
+        }
         const auto desde = static_cast<std::size_t>(ruta[k]);
         const auto hasta = static_cast<std::size_t>(ruta[k + 1]);
-        costo += grafo.distancias.at(desde).at(hasta);
+        costo += grafo.distancias.at(desde).at(hasta);  // at() rechaza los índices demasiado grandes.
     }
     return costo;
 }

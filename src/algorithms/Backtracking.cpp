@@ -35,12 +35,12 @@ struct Busqueda {
         rutaActual.push_back(0);
     }
 
-    void explorar(int actual, double costoParcial) {
+    void explorar(std::size_t actual, double costoParcial) {
         ++nodosExplorados;
 
         if (rutaActual.size() == n + 1) {  // Todos los clientes visitados: cerrar el ciclo.
             ++operaciones;
-            const double costoTotal = costoParcial + d[static_cast<std::size_t>(actual)][0];
+            const double costoTotal = costoParcial + d[actual][0];
             if (costoTotal < mejorCosto) {
                 mejorCosto = costoTotal;
                 mejorRuta = rutaActual;
@@ -54,13 +54,13 @@ struct Busqueda {
                 continue;
             }
             ++operaciones;
-            const double nuevoCosto = costoParcial + d[static_cast<std::size_t>(actual)][j];
+            const double nuevoCosto = costoParcial + d[actual][j];
             if (nuevoCosto >= mejorCosto) {
                 continue;  // Poda: esta rama ya no puede mejorar la mejor ruta conocida.
             }
             visitado[j] = 1;
-            rutaActual.push_back(static_cast<int>(j));
-            explorar(static_cast<int>(j), nuevoCosto);
+            rutaActual.push_back(static_cast<int>(j));  // La ruta usa int (contrato JSON).
+            explorar(j, nuevoCosto);
             rutaActual.pop_back();
             visitado[j] = 0;
         }

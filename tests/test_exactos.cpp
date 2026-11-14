@@ -140,7 +140,7 @@ void probarLimitesYErrores() {
     COMPROBAR(bt.ruta.empty());
     COMPROBAR(!bt.costoTotal);
     COMPROBAR(!bt.metricas);  // No se ejecutó: no hay métricas que informar.
-    COMPROBAR(bt.mensaje.find("13 clientes") != std::string::npos);
+    COMPROBAR(prueba::contiene(bt.mensaje, "13 clientes"));
 
     const Resultado hk = ejecutarAlgoritmo(Algoritmo::HeldKarp, grafoAleatorio(kMaxClientesHeldKarp + 1, 1, true));
     COMPROBAR(hk.estado == Estado::LimiteExcedido);
@@ -152,7 +152,7 @@ void probarLimitesYErrores() {
     const Resultado error = ejecutarAlgoritmo(Algoritmo::HeldKarp, invalido);
     COMPROBAR(error.estado == Estado::Error);
     COMPROBAR(!error.metricas);
-    COMPROBAR(error.mensaje.find("Grafo inválido") != std::string::npos);
+    COMPROBAR(prueba::contiene(error.mensaje, "Grafo inválido"));
 }
 
 void probarCasosBorde() {

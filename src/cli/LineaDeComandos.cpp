@@ -239,8 +239,12 @@ int modoResolver(const OpcionesResolver& opciones, std::ostream& salida, std::os
     }
 
     // NoAplicable y LimiteExcedido son respuestas esperadas; Error indica un fallo real.
-    const bool huboError = std::any_of(resultados.begin(), resultados.end(),
-                                       [](const Resultado& r) { return r.estado == Estado::Error; });
+    bool huboError = false;
+    for (const Resultado& r : resultados) {
+        if (r.estado == Estado::Error) {
+            huboError = true;
+        }
+    }
     if (huboError) {
         errores << "Error: al menos un algoritmo terminó con estado Error (ver mensajes)\n";
         return kSalidaError;

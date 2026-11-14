@@ -17,6 +17,7 @@
 #include "io/JsonInstancia.h"
 
 using namespace routeopt;
+using prueba::contiene;
 
 namespace {
 
@@ -39,10 +40,6 @@ Ejecucion ejecutar(const std::vector<std::string>& argumentos) {
     ejecucion.salida = salida.str();
     ejecucion.errores = errores.str();
     return ejecucion;
-}
-
-bool contiene(const std::string& texto, const std::string& fragmento) {
-    return texto.find(fragmento) != std::string::npos;
 }
 
 void probarResolverTodos() {

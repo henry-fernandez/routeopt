@@ -13,6 +13,7 @@
 #include "core/Validacion.h"
 
 using namespace routeopt;
+using prueba::contiene;
 
 namespace {
 
@@ -48,6 +49,16 @@ bool contieneTexto(const std::vector<std::string>& errores, const std::string& t
         if (error.find(texto) != std::string::npos) {
             return true;
         }
+    }
+    return false;
+}
+
+// true si calcularCostoRuta() rechaza la ruta con std::out_of_range.
+bool costoRechazado(const Grafo& grafo, const std::vector<int>& ruta) {
+    try {
+        calcularCostoRuta(grafo, ruta);
+    } catch (const std::out_of_range&) {
+        return true;
     }
     return false;
 }
@@ -219,15 +230,15 @@ void probarValidarRuta() {
     COMPROBAR(validarRuta(grafo, {0, 1, 3, 2, 0}).empty());
     COMPROBAR(validarRuta(grafo, {0, 3, 2, 1, 0}).empty());
 
-    COMPROBAR(contieneTexto({validarRuta(grafo, {0, 1, 2, 0})}, "se esperaban 5"));
-    COMPROBAR(contieneTexto({validarRuta(grafo, {0, 1, 2, 3, 0, 0})}, "se esperaban 5"));
-    COMPROBAR(contieneTexto({validarRuta(grafo, {})}, "se esperaban 5"));
-    COMPROBAR(contieneTexto({validarRuta(grafo, {1, 0, 2, 3, 0})}, "comenzar y terminar"));
-    COMPROBAR(contieneTexto({validarRuta(grafo, {0, 1, 2, 3, 1})}, "comenzar y terminar"));
-    COMPROBAR(contieneTexto({validarRuta(grafo, {0, 1, 1, 3, 0})}, "más de una vez"));
-    COMPROBAR(contieneTexto({validarRuta(grafo, {0, 1, 4, 3, 0})}, "índice 4"));
-    COMPROBAR(contieneTexto({validarRuta(grafo, {0, 1, -2, 3, 0})}, "índice -2"));
-    COMPROBAR(contieneTexto({validarRuta(grafo, {0, 1, 0, 3, 0})}, "índice 0"));  // Almacén en medio.
+    COMPROBAR(contiene(validarRuta(grafo, {0, 1, 2, 0}), "se esperaban 5"));
+    COMPROBAR(contiene(validarRuta(grafo, {0, 1, 2, 3, 0, 0}), "se esperaban 5"));
+    COMPROBAR(contiene(validarRuta(grafo, {}), "se esperaban 5"));
+    COMPROBAR(contiene(validarRuta(grafo, {1, 0, 2, 3, 0}), "comenzar y terminar"));
+    COMPROBAR(contiene(validarRuta(grafo, {0, 1, 2, 3, 1}), "comenzar y terminar"));
+    COMPROBAR(contiene(validarRuta(grafo, {0, 1, 1, 3, 0}), "más de una vez"));
+    COMPROBAR(contiene(validarRuta(grafo, {0, 1, 4, 3, 0}), "índice 4"));
+    COMPROBAR(contiene(validarRuta(grafo, {0, 1, -2, 3, 0}), "índice -2"));
+    COMPROBAR(contiene(validarRuta(grafo, {0, 1, 0, 3, 0}), "índice 0"));  // Almacén en medio.
 
     // Caso mínimo: un solo cliente.
     Grafo unCliente;
@@ -252,13 +263,8 @@ void probarCostoRuta() {
     COMPROBAR_CERCANO(calcularCostoRuta(asimetrico, {0, 2, 1, 0}), 9.0 + 3.0 + 1.0);
 
     // Un índice inexistente no produce un costo inventado.
-    bool lanzo = false;
-    try {
-        calcularCostoRuta(asimetrico, {0, 5, 0});
-    } catch (const std::out_of_range&) {
-        lanzo = true;
-    }
-    COMPROBAR(lanzo);
+    COMPROBAR(costoRechazado(asimetrico, {0, 5, 0}));   // Índice demasiado grande.
+    COMPROBAR(costoRechazado(asimetrico, {0, -1, 0}));  // Índice negativo.
 }
 
 }  // namespace

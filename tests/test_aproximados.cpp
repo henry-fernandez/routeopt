@@ -17,15 +17,12 @@
 #include "io/JsonInstancia.h"
 
 using namespace routeopt;
+using prueba::contiene;
 using prueba::grafoAleatorio;
 
 namespace {
 
 const std::string kDirInstancias = std::string(ROUTEOPT_DIR_FUENTE) + "/data/instancias/";
-
-bool contiene(const std::string& texto, const std::string& fragmento) {
-    return texto.find(fragmento) != std::string::npos;
-}
 
 // Comprueba lo que todo resultado completado debe cumplir y devuelve su costo.
 double costoVerificado(const Resultado& r, const Grafo& grafo) {
