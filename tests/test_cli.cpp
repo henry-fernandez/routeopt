@@ -119,6 +119,24 @@ void probarErroresDeUso() {
         {{"resolver", kEjemplo, "--formato", "csv"}, "Opción desconocida '--formato'"},
         {{"resolver", kEjemplo, "--algoritmo", "todos", "--algoritmo", "nearest"}, "--algoritmo está repetida"},
         {{"resolver", kEjemplo, "otra.json"}, "Argumento de más: 'otra.json'"},
+        {{"resolver", kEjemplo, "--repeticiones", "3"}, "Opción desconocida '--repeticiones'"},  // Es de experimento.
+        // generar
+        {{"generar", "--semilla", "1", "--salida", "x.json"}, "Falta la opción --clientes"},
+        {{"generar", "--clientes", "5", "--salida", "x.json"}, "Falta la opción --semilla"},
+        {{"generar", "--clientes", "5", "--semilla", "1"}, "Falta la opción --salida"},
+        {{"generar", "--clientes", "0", "--semilla", "1", "--salida", "x.json"}, "--clientes debe ser al menos 1"},
+        {{"generar", "--clientes", "-3", "--semilla", "1", "--salida", "x.json"}, "número entero: '-3'"},
+        {{"generar", "--clientes", "cinco", "--semilla", "1", "--salida", "x.json"}, "número entero: 'cinco'"},
+        {{"generar", "--clientes", "5", "--semilla", "1.5", "--salida", "x.json"}, "--semilla debe ser un número entero"},
+        {{"generar", "--clientes", "99999999999999999999999", "--semilla", "1", "--salida", "x.json"}, "demasiado grande"},
+        {{"generar", "--clientes", "5", "--semilla", "1", "--salida", "carpeta/"}, "debe terminar en un nombre de archivo"},
+        {{"generar", "x.json", "--clientes", "5", "--semilla", "1", "--salida", "y.json"}, "Argumento de más: 'x.json'"},
+        {{"generar", "--algoritmo", "todos"}, "Opción desconocida '--algoritmo'"},
+        // experimento
+        {{"experimento"}, "Falta la carpeta de instancias"},
+        {{"experimento", "a", "b"}, "Argumento de más: 'b'"},
+        {{"experimento", "a", "--repeticiones", "0"}, "--repeticiones debe ser al menos 1"},
+        {{"experimento", "a", "--repeticiones", "tres"}, "número entero: 'tres'"},
     };
     for (const Caso& caso : casos) {
         const Ejecucion e = ejecutar(caso.argumentos);
@@ -163,12 +181,84 @@ void probarErroresDeArchivo() {
     COMPROBAR(contiene(salida.errores, "Error:"));
 }
 
+void probarGenerar() {
+    const std::string archivo = kDirTemporal + "piloto_n05_s1.json";
+    std::filesystem::remove(archivo);
+    const std::vector<std::string> argumentos{"generar", "--clientes", "5", "--semilla", "1", "--salida", archivo};
+
+    const Ejecucion e = ejecutar(argumentos);
+    COMPROBAR(e.codigo == kSalidaExito);
+    COMPROBAR(e.errores.empty());
+    COMPROBAR(contiene(e.salida, "Instancia piloto_n05_s1 generada (5 clientes, semilla 1)"));
+
+    // El id es el nombre del archivo; la matriz no se guarda porque se recalcula al cargar.
+    const Instancia instancia = cargarInstancia(archivo);
+    COMPROBAR(instancia.id == "piloto_n05_s1");
+    COMPROBAR(instancia.grafo.numClientes() == 5);
+    COMPROBAR(instancia.semilla && *instancia.semilla == 1);
+    const std::string contenido = leerArchivoTexto(archivo);
+    COMPROBAR(!contiene(contenido, "matrizDistancias"));
+
+    // Generar de nuevo con la misma semilla produce exactamente el mismo archivo.
+    COMPROBAR(ejecutar(argumentos).codigo == kSalidaExito);
+    COMPROBAR(leerArchivoTexto(archivo) == contenido);
+}
+
+void probarExperimento() {
+    // Carpeta con dos instancias generadas con el propio programa.
+    const std::string carpeta = kDirTemporal + "experimento/";
+    std::filesystem::remove_all(carpeta);
+    COMPROBAR(ejecutar({"generar", "--clientes", "3", "--semilla", "1", "--salida", carpeta + "inst_n3.json"}).codigo ==
+              kSalidaExito);
+    COMPROBAR(ejecutar({"generar", "--clientes", "4", "--semilla", "2", "--salida", carpeta + "inst_n4.json"}).codigo ==
+              kSalidaExito);
+
+    const std::string archivo = kDirTemporal + "experimento.json";
+    std::filesystem::remove(archivo);
+    const Ejecucion e = ejecutar({"experimento", carpeta, "--repeticiones", "2", "--salida", archivo});
+    COMPROBAR(e.codigo == kSalidaExito);
+    COMPROBAR(e.errores.empty());
+    COMPROBAR(contiene(e.salida, "Experimento: 2 instancias"));
+    COMPROBAR(contiene(e.salida, "2 repeticiones por algoritmo"));
+    COMPROBAR(contiene(e.salida, "inst_n3"));
+    COMPROBAR(contiene(e.salida, "Desv. %"));
+    COMPROBAR(contiene(e.salida, "Resultados guardados en " + archivo));
+
+    const nlohmann::json json = nlohmann::json::parse(leerArchivoTexto(archivo));
+    COMPROBAR(json.is_array() && json.size() == 8);  // 2 instancias x 4 algoritmos.
+    COMPROBAR(json[0]["instancia"] == "inst_n3");
+    COMPROBAR(json[0]["algoritmo"] == "Backtracking");
+    COMPROBAR(json[0]["clientes"] == 3);
+    COMPROBAR(json[0]["repeticiones"] == 2);
+    COMPROBAR(json[0]["tipoReferencia"] == "optimo");
+    COMPROBAR(json[1]["desviacionPct"] == 0.0);  // Held-Karp es el óptimo.
+    COMPROBAR(json[7]["instancia"] == "inst_n4");
+
+    // Sin --repeticiones se usan 5.
+    const Ejecucion porDefecto = ejecutar({"experimento", carpeta});
+    COMPROBAR(porDefecto.codigo == kSalidaExito);
+    COMPROBAR(contiene(porDefecto.salida, "5 repeticiones por algoritmo"));
+
+    // Errores de carpeta: no son errores de uso (código 1, sin el modo de uso).
+    const Ejecucion inexistente = ejecutar({"experimento", kDirTemporal + "no_existe"});
+    COMPROBAR(inexistente.codigo == kSalidaError);
+    COMPROBAR(contiene(inexistente.errores, "no existe"));
+    COMPROBAR(!contiene(inexistente.errores, "Uso:"));
+
+    escribirArchivoTexto(carpeta + "mal.json", "{ ");
+    const Ejecucion conArchivoMalo = ejecutar({"experimento", carpeta});
+    COMPROBAR(conArchivoMalo.codigo == kSalidaError);
+    COMPROBAR(contiene(conArchivoMalo.errores, "No se pudo cargar 'mal.json'"));
+}
+
 void probarAyuda() {
     for (const char* modo : {"ayuda", "--help", "-h"}) {
         const Ejecucion e = ejecutar({modo});
         COMPROBAR(e.codigo == kSalidaExito);
         COMPROBAR(contiene(e.salida, "Uso:"));
         COMPROBAR(contiene(e.salida, "routeopt resolver"));
+        COMPROBAR(contiene(e.salida, "routeopt experimento"));
+        COMPROBAR(contiene(e.salida, "routeopt generar"));
         COMPROBAR(e.errores.empty());
     }
 }
@@ -182,6 +272,8 @@ int main() {
     probarResultadosEsperadosNoSonErrores();
     probarErroresDeUso();
     probarErroresDeArchivo();
+    probarGenerar();
+    probarExperimento();
     probarAyuda();
     return prueba::terminarPruebas();
 }

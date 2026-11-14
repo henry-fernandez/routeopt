@@ -61,4 +61,37 @@ void guardarResultados(const std::vector<Resultado>& resultados, const std::stri
     escribirArchivoTexto(rutaArchivo, resultadosAJson(resultados, idInstancia).dump(2) + "\n");
 }
 
+ordered_json registroAJson(const RegistroExperimento& registro) {
+    ordered_json salida = resultadoAJson(registro.resultado, registro.instancia);
+    salida["clientes"] = registro.clientes;
+    salida["repeticiones"] = registro.repeticiones;
+
+    if (registro.tipoReferencia.empty()) {
+        salida["tipoReferencia"] = nullptr;
+    } else {
+        salida["tipoReferencia"] = registro.tipoReferencia;
+    }
+
+    if (registro.costoReferencia) {
+        salida["costoReferencia"] = *registro.costoReferencia;
+    } else {
+        salida["costoReferencia"] = nullptr;
+    }
+
+    if (registro.desviacionPct) {
+        salida["desviacionPct"] = *registro.desviacionPct;
+    } else {
+        salida["desviacionPct"] = nullptr;
+    }
+    return salida;
+}
+
+void guardarExperimento(const std::vector<RegistroExperimento>& registros, const std::string& rutaArchivo) {
+    ordered_json lista = ordered_json::array();
+    for (const RegistroExperimento& registro : registros) {
+        lista.push_back(registroAJson(registro));
+    }
+    escribirArchivoTexto(rutaArchivo, lista.dump(2) + "\n");
+}
+
 }  // namespace routeopt

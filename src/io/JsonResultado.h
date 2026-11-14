@@ -9,6 +9,7 @@
 #include <nlohmann/json.hpp>
 
 #include "core/Modelo.h"
+#include "experiments/Experimento.h"
 
 namespace routeopt {
 
@@ -18,5 +19,11 @@ nlohmann::ordered_json resultadosAJson(const std::vector<Resultado>& resultados,
 
 void guardarResultados(const std::vector<Resultado>& resultados, const std::string& idInstancia,
                        const std::string& rutaArchivo);
+
+// Registro de experimento: los campos de resultadoAJson() y después clientes, repeticiones,
+// tipoReferencia, costoReferencia y desviacionPct (null cuando no corresponden).
+nlohmann::ordered_json registroAJson(const RegistroExperimento& registro);
+
+void guardarExperimento(const std::vector<RegistroExperimento>& registros, const std::string& rutaArchivo);
 
 }  // namespace routeopt

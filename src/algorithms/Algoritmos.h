@@ -19,6 +19,10 @@ namespace routeopt {
 constexpr std::size_t kMaxClientesBacktracking = 12;
 constexpr std::size_t kMaxClientesHeldKarp = 20;
 
+// Los cuatro algoritmos, en el orden en que se ejecutan y se muestran.
+inline const std::vector<Algoritmo> kTodosLosAlgoritmos{Algoritmo::Backtracking, Algoritmo::HeldKarp,
+                                                        Algoritmo::PrimDfs, Algoritmo::NearestNeighbor};
+
 struct SolucionAlgoritmo {
     std::vector<int> ruta;                           // 0, clientes..., 0
     std::uint64_t operaciones = 0;                   // Consultas a la matriz de distancias.

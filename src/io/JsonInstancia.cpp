@@ -1,5 +1,8 @@
 #include "io/JsonInstancia.h"
 
+#include <algorithm>
+#include <filesystem>
+#include <map>
 #include <set>
 
 #include "core/Grafo.h"
@@ -215,6 +218,44 @@ Instancia leerInstanciaDesdeTexto(const std::string& texto) {
 
 Instancia cargarInstancia(const std::string& rutaArchivo) {
     return leerInstanciaDesdeTexto(leerArchivoTexto(rutaArchivo));
+}
+
+std::vector<Instancia> cargarInstanciasDeCarpeta(const std::string& carpeta) {
+    namespace fs = std::filesystem;
+    if (!fs::is_directory(carpeta)) {
+        throw std::runtime_error("La carpeta '" + carpeta + "' no existe");
+    }
+
+    std::vector<fs::path> archivos;
+    for (const fs::directory_entry& entrada : fs::directory_iterator(carpeta)) {
+        if (entrada.is_regular_file() && entrada.path().extension() == ".json") {
+            archivos.push_back(entrada.path());
+        }
+    }
+    if (archivos.empty()) {
+        throw std::runtime_error("La carpeta '" + carpeta + "' no contiene archivos .json");
+    }
+    std::sort(archivos.begin(), archivos.end());  // El sistema de archivos no garantiza un orden.
+
+    std::vector<Instancia> instancias;
+    std::map<std::string, std::string> archivoDeId;  // id de la instancia -> archivo que lo usa.
+    for (const fs::path& archivo : archivos) {
+        const std::string nombre = archivo.filename().string();
+        Instancia instancia;
+        try {
+            instancia = cargarInstancia(archivo.string());
+        } catch (const std::exception& error) {
+            throw std::runtime_error("No se pudo cargar '" + nombre + "': " + error.what());
+        }
+        // Dos instancias con el mismo id no se podrían distinguir en los resultados.
+        if (archivoDeId.count(instancia.id) > 0) {
+            throw std::runtime_error("Los archivos '" + archivoDeId[instancia.id] + "' y '" + nombre +
+                                     "' tienen el mismo id '" + instancia.id + "'");
+        }
+        archivoDeId[instancia.id] = nombre;
+        instancias.push_back(instancia);
+    }
+    return instancias;
 }
 
 ordered_json instanciaAJson(const Instancia& instancia, bool incluirMatriz) {

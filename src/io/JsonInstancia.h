@@ -32,6 +32,11 @@ Instancia instanciaDesdeJson(const nlohmann::json& json);
 Instancia leerInstanciaDesdeTexto(const std::string& texto);
 Instancia cargarInstancia(const std::string& rutaArchivo);
 
+// Carga todos los archivos .json de la carpeta (sin entrar en subcarpetas), ordenados por nombre de
+// archivo. Lanza std::runtime_error si la carpeta no existe, si no tiene archivos .json, si alguno
+// no se puede cargar o si dos archivos tienen el mismo id; el mensaje indica los archivos con problemas.
+std::vector<Instancia> cargarInstanciasDeCarpeta(const std::string& carpeta);
+
 // incluirMatriz = false omite matrizDistancias; solo se permite con coordenadas cartesianas,
 // porque al volver a cargar la matriz se recalcula a partir de ellas. En otro caso lanza
 // std::invalid_argument.

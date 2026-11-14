@@ -36,6 +36,8 @@ add_library(routeopt_lib STATIC
     src/algorithms/PrimDfs.cpp
     src/algorithms/NearestNeighbor.cpp
     src/algorithms/Ejecucion.cpp
+    src/experiments/Generador.cpp
+    src/experiments/Experimento.cpp
     src/cli/LineaDeComandos.cpp
 )
 target_include_directories(routeopt_lib PUBLIC src)
@@ -52,8 +54,11 @@ enable_testing()
 function(agregar_prueba nombre)
     add_executable(${nombre} tests/${nombre}.cpp)
     target_link_libraries(${nombre} PRIVATE routeopt_lib)
-    # Carpeta raíz del proyecto, para que las pruebas encuentren data/instancias/.
-    target_compile_definitions(${nombre} PRIVATE ROUTEOPT_DIR_FUENTE="${PROJECT_SOURCE_DIR}")
+    # Carpeta raíz del proyecto, para que las pruebas encuentren data/instancias/, y carpeta de
+    # compilación, donde las pruebas escriben sus archivos temporales.
+    target_compile_definitions(${nombre} PRIVATE
+        ROUTEOPT_DIR_FUENTE="${PROJECT_SOURCE_DIR}"
+        ROUTEOPT_DIR_COMPILACION="${CMAKE_CURRENT_BINARY_DIR}")
     add_test(NAME ${nombre} COMMAND ${nombre})
 endfunction()
 
@@ -62,9 +67,8 @@ agregar_prueba(test_validacion)
 agregar_prueba(test_json)
 agregar_prueba(test_exactos)
 agregar_prueba(test_aproximados)
+agregar_prueba(test_experimentos)
 agregar_prueba(test_cli)
-# Carpeta de compilación, donde test_cli escribe sus archivos temporales.
-target_compile_definitions(test_cli PRIVATE ROUTEOPT_DIR_COMPILACION="${CMAKE_CURRENT_BINARY_DIR}")
 
 # Pruebas del ejecutable real (pasan según el código de salida).
 add_test(NAME routeopt_resolver

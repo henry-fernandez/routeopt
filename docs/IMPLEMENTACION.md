@@ -39,13 +39,13 @@ nlohmann/json se incorpora como un único archivo de cabecera copiado en `extern
 - Configuración compartida en `CMakePresets.json`: un único preset `release` que compila en `build/`.
 - Con MinGW el enlace es estático (`-static`): el ejecutable no depende de las DLL de MSYS2 y funciona en computadoras sin el compilador instalado.
 
-No se utilizará una base de datos ni un framework complejo para la aplicación.
+No se utiliza una base de datos ni un framework complejo para la aplicación.
 
-Los algoritmos serán implementaciones propias y permanecerán independientes de la interfaz y de servicios externos.
+Los algoritmos son implementaciones propias e independientes de la interfaz y de servicios externos.
 
 ## 3. Organización del proyecto
 
-Estructura inicial propuesta, sujeta a ajustes durante la implementación:
+Estructura actual:
 
 | Ruta               | Responsabilidad                           |
 | ------------------ | ----------------------------------------- |
@@ -58,10 +58,11 @@ Estructura inicial propuesta, sujeta a ajustes durante la implementación:
 | `tests/`           | Pruebas reproducibles                     |
 | `data/instancias/` | Instancias de referencia                  |
 | `data/instancias/piloto/` | Instancias piloto generadas        |
+| `resultados/`      | Resultados de los experimentos            |
 | `external/`        | Cabecera de nlohmann/json                 |
 | `frontend/`        | Interfaz web, en una versión posterior    |
 
-Las estructuras compartidas se definirán en `Modelo.h`. Las funciones de grafos y validación tendrán implementaciones separadas cuando resulte necesario.
+Las estructuras compartidas están en `src/core/Modelo.h`; la del registro de experimento (`RegistroExperimento`), en `src/experiments/Experimento.h`.
 
 No crear archivos o capas adicionales sin una responsabilidad concreta.
 
@@ -73,7 +74,7 @@ No crear archivos o capas adicionales sin una responsabilidad concreta.
 - `nombre`: nombre descriptivo, `string`, obligatorio.
 - `coordenadas`: posición `{x, y}` con valores `double`; opcional según `tipoCoordenadas`.
 
-Las coordenadas podrán ser cartesianas o geográficas. Para estas últimas, `x` representa longitud e `y` latitud.
+Las coordenadas pueden ser cartesianas o geográficas. Para estas últimas, `x` representa longitud e `y` latitud.
 
 ### Grafo
 
@@ -88,6 +89,7 @@ La matriz es la representación principal del grafo. Es completa y puede ser sim
 - `grafo`: matriz de distancias.
 - `unidadDistancia`: unidad utilizada.
 - `tipoCoordenadas`: cartesianas, geográficas o ninguna.
+- `semilla`: opcional; semilla con la que se generó la instancia.
 
 La posición 0 de las ubicaciones corresponde al almacén.
 
@@ -120,14 +122,13 @@ Estados: `Completado`, `NoAplicable`, `LimiteExcedido` y `Error`.
 | `matrizDistancias` | Matriz numérica `V × V`, cuando esté disponible     |
 | `semilla`          | Opcional; semilla usada si la instancia fue generada |
 
-Ejemplo:
+Ejemplo (`data/instancias/ejemplo_n3.json`, sin matriz: las distancias se calculan con las coordenadas). Las instancias generadas incluyen además `semilla` (ver `data/instancias/piloto/`).
 
 ```json
 {
-  "id": "piloto_n3_s42",
+  "id": "ejemplo_n3",
   "unidadDistancia": "unidades",
   "tipoCoordenadas": "cartesianas",
-  "semilla": 42,
   "ubicaciones": [
     { "id": "ALM", "nombre": "Almacén central", "coordenadas": { "x": 0.0, "y": 0.0 } },
     { "id": "C1", "nombre": "Bodega Norte", "coordenadas": { "x": 2.0, "y": 7.5 } },
@@ -137,7 +138,7 @@ Ejemplo:
 }
 ```
 
-Se admitirán dos modalidades:
+Se admiten dos modalidades:
 
 1. **Matriz importada:** la matriz proporcionada se utiliza directamente.
 2. **Coordenadas cartesianas:** si no existe matriz, se calculan distancias euclidianas en `double`, sin redondeo.
@@ -157,7 +158,7 @@ Reglas de lectura:
 - Una instancia inválida se rechaza informando todos los errores encontrados, no solo el primero.
 - Al guardar, solo las instancias con coordenadas cartesianas pueden omitir la matriz, porque se recalcula al cargarlas.
 
-JSON será el formato estructurado de importación, intercambio y exportación. CSV queda fuera del alcance del Avance 2.
+JSON es el formato estructurado de importación, intercambio y exportación. CSV queda fuera del alcance del Avance 2.
 
 ## 6. Validaciones
 
@@ -169,16 +170,18 @@ JSON será el formato estructurado de importación, intercambio y exportación. 
 - La matriz debe ser completa: todas las distancias finitas y no negativas. No se admiten aristas faltantes.
 - La diagonal principal debe contener ceros.
 
+Una matriz completa con distancias finitas garantiza la conectividad que pide la guía (RF05): entre cualquier par de ubicaciones existe un camino directo.
+
 No se exige simetría para el modelo general. Dijkstra como preprocesamiento de grafos incompletos queda fuera del alcance.
 
 ### Rutas
 
-Para `n` clientes, una ruta válida tendrá `n + 2` elementos.
+Para `n` clientes, una ruta válida tiene `n + 2` elementos.
 
 - Debe comenzar y terminar en 0.
 - Debe incluir todos los clientes exactamente una vez.
 - No debe contener índices inexistentes.
-- Su costo se calculará con una función compartida.
+- Su costo se calcula con una función compartida.
 
 ### Tolerancia numérica
 
@@ -194,7 +197,7 @@ Se aplica a la comparación de costos y a las comprobaciones de simetría y desi
 
 Los cuatro algoritmos reciben un grafo validado mediante una referencia constante y devuelven su ruta con sus contadores. El envoltorio común `ejecutarAlgoritmo` convierte esa salida en un `Resultado`: es el único punto que valida el grafo, aplica los límites, mide el tiempo, valida la ruta y calcula su costo.
 
-No utilizarán clases base, herencia ni patrones de diseño innecesarios.
+No utilizan clases base, herencia ni patrones de diseño innecesarios.
 
 | Algoritmo        | Técnica                                         | Tiempo     | Espacio adicional |
 | ---------------- | ----------------------------------------------- | ---------- | ----------------- |
@@ -203,7 +206,7 @@ No utilizarán clases base, herencia ni patrones de diseño innecesarios.
 | Prim + DFS       | MST y recorrido en profundidad (preorden)       | O(n²)      | O(n)              |
 | Nearest Neighbor | Selección voraz del vecino más cercano          | O(n²)      | O(n)              |
 
-Backtracking y Held-Karp deberán obtener soluciones óptimas cuando completen su ejecución.
+Backtracking y Held-Karp obtienen soluciones óptimas cuando completan su ejecución.
 
 **Backtracking:** con el almacén fijo, explora órdenes de clientes. Una rama se abandona cuando su costo parcial es mayor o igual que el mejor costo completo encontrado.
 
@@ -213,7 +216,7 @@ Backtracking y Held-Karp deberán obtener soluciones óptimas cuando completen s
 
 **Nearest Neighbor:** comienza siempre en el almacén y avanza al cliente no visitado más cercano. Funciona con matrices asimétricas, usando la distancia en el sentido del viaje.
 
-Prim + DFS y Nearest Neighbor consultan la matriz exactamente `n(n + 1) / 2` veces y no tienen límite de tamaño.
+Prim + DFS y Nearest Neighbor consultan la matriz exactamente `n(n + 1) / 2` veces y no tienen límite de tamaño. En la práctica, Prim + DFS queda acotado por la comprobación de la desigualdad triangular, que es O(V³).
 
 Los empates se resuelven determinísticamente, priorizando índices menores en cada decisión del algoritmo:
 
@@ -229,22 +232,22 @@ Ambos devuelven siempre la misma ruta para la misma instancia. La coincidencia e
 | Backtracking | 12                 |
 | Held-Karp    | 20                 |
 
-Si `n` supera el límite, el algoritmo no se ejecuta y devuelve `LimiteExcedido`. Los límites podrán ajustarse según las mediciones piloto.
+Si `n` supera el límite, el algoritmo no se ejecuta y devuelve `LimiteExcedido`. Las mediciones piloto confirmaron estos límites en el entorno de referencia: Backtracking con 12 clientes tardó entre 80 y 320 ms, y Held-Karp con 18, unos 140 ms y 40 MB.
 
 ## 8. Instrumentación y comparación
 
-- **Tiempo:** `std::chrono::steady_clock`.
+- **Tiempo:** `std::chrono::steady_clock`. En el entorno de referencia mide en pasos de 0.0001 ms, así que los tiempos por debajo de unos 0.01 ms (Prim + DFS y Nearest Neighbor en instancias pequeñas) son poco precisos; para esos casos conviene comparar las operaciones. Los tiempos varían entre corridas y equipos; las demás métricas son deterministas.
 - **Memoria:** estimación en bytes de las estructuras principales de cada algoritmo (tablas, rutas, marcas de visitados, árbol). Se excluye la matriz de entrada, común a todos. En Backtracking y en el DFS de Prim no se incluye la pila de llamadas recursivas, cuyo tamaño por llamada depende del compilador. Held-Karp usa una tabla de costos (`double`) y una de predecesores (1 byte) de `2ⁿ · n` posiciones: unos 40 MB con 18 clientes y 180 MB con 20.
 - **Operaciones:** cada consulta a la matriz de distancias realizada por el algoritmo, contada igual en los cuatro. Se excluye el cálculo final del costo con la función compartida.
 - **Estados procesados:** nodos explorados en Backtracking; estados (subconjunto, último cliente) calculados en Held-Karp; ausente en Prim + DFS y Nearest Neighbor.
 - **Costo:** función común aplicada a la ruta.
 - **Desviación:** comparación respecto al óptimo demostrado o a la mejor solución registrada. Se calcula en el modo de experimentación, no en el resultado individual.
 
-No se incluirán lectura de archivos, consultas externas ni visualización dentro de la medición del tiempo algorítmico.
+La medición del tiempo algorítmico no incluye lectura de archivos, consultas externas ni visualización.
 
-Cuando una métrica no esté disponible, se representará como ausente, no mediante un valor inventado.
+Cuando una métrica no está disponible, se representa como ausente (`null`), no mediante un valor inventado.
 
-El cálculo de desviación identificará explícitamente el tipo de referencia utilizada. No se calculará un porcentaje si la distancia de referencia es cero.
+El cálculo de desviación identifica explícitamente el tipo de referencia utilizada. No se calcula un porcentaje si la distancia de referencia es cero.
 
 ## 9. Salida y ejecución
 
@@ -252,24 +255,26 @@ El cálculo de desviación identificará explícitamente el tipo de referencia u
 
 Cada resultado contiene los campos de `Resultado` y el identificador de la instancia. La ruta usa posiciones de la lista de ubicaciones. Los campos que no corresponden valen `null`.
 
-Ejemplo para la instancia de la sección 5 (costo redondeado; tiempo, memoria y operaciones ilustrativos):
+Ejemplo real de Held-Karp con la instancia de la sección 5 (costo redondeado; el tiempo varía entre corridas):
 
 ```json
 {
-  "instancia": "piloto_n3_s42",
+  "instancia": "ejemplo_n3",
   "algoritmo": "HeldKarp",
   "estado": "Completado",
-  "ruta": [0, 1, 3, 2, 0],
+  "ruta": [0, 2, 3, 1, 0],
   "costoTotal": 30.6899,
   "metricas": {
-    "tiempoMs": 0.012,
-    "memoriaBytes": 512,
-    "operaciones": 48,
+    "tiempoMs": 0.0011,
+    "memoriaBytes": 236,
+    "operaciones": 18,
     "estadosProcesados": 12
   },
   "mensaje": null
 }
 ```
+
+Held-Karp devuelve la ruta en el sentido inverso a la de Backtracking (`0 1 3 2 0`); en una matriz simétrica ambas cuestan lo mismo (sección 7, desempates).
 
 Con `NoAplicable`, `LimiteExcedido` o `Error`, `ruta` y `costoTotal` valen `null` y `mensaje` explica el motivo.
 
@@ -283,18 +288,21 @@ Un único ejecutable `routeopt` con tres modos:
 - `experimento`: ejecuta las simulaciones piloto y calcula las comparaciones.
 - `generar`: crea una instancia cartesiana a partir de un número de clientes y una semilla.
 
-`resolver` y `experimento` muestran tablas en consola y exportan resultados en JSON. Los argumentos de `experimento` y `generar` se documentarán al implementarlos.
-
-#### Modo `resolver`
+`resolver` y `experimento` muestran tablas en consola y exportan resultados en JSON.
 
 ```
 routeopt resolver <instancia.json> [--algoritmo NOMBRE] [--salida resultados.json]
+routeopt experimento <carpeta> [--repeticiones N] [--salida resultados.json]
+routeopt generar --clientes N --semilla S --salida instancia.json
 routeopt ayuda
 ```
 
+Reglas comunes: cada opción se indica una sola vez; las opciones que el modo no admite y los argumentos de más se rechazan; `--salida` crea las carpetas que falten. Los números solo admiten dígitos (sin signos, decimales ni espacios).
+
+#### Modo `resolver`
+
 - `--algoritmo`: `backtracking`, `heldkarp`, `primdfs`, `nearest` o `todos` (por defecto). Se distinguen mayúsculas y minúsculas.
-- `--salida`: guarda la lista de resultados en JSON según el contrato anterior. Sin esta opción solo se muestra la consola. Crea las carpetas que falten.
-- Cada opción se indica una sola vez. Las opciones desconocidas y los argumentos de más se rechazan.
+- `--salida`: guarda la lista de resultados en JSON según el contrato anterior. Sin esta opción solo se muestra la consola.
 
 En consola se muestran:
 
@@ -302,33 +310,94 @@ En consola se muestran:
 2. las rutas, con los `id` de las ubicaciones;
 3. los mensajes (garantía de Prim + DFS o motivo de `NoAplicable`, `LimiteExcedido` y `Error`).
 
-Códigos de salida:
+#### Modo `experimento`
+
+Carga todos los archivos `.json` de la carpeta (sin entrar en subcarpetas), ordenados por nombre de archivo, y ejecuta los cuatro algoritmos sobre cada instancia. Si un archivo no se puede cargar, o si dos archivos tienen el mismo `id`, el experimento se detiene indicando cuáles. Los resultados deben guardarse fuera de esa carpeta: un archivo de resultados dentro de ella no es una instancia e impediría la siguiente corrida.
+
+- `--repeticiones`: mediciones de tiempo por algoritmo, al menos 1 (por defecto, 5). Se informa la mediana. Los algoritmos que no se ejecutan (`NoAplicable`, `LimiteExcedido`) no se repiten.
+- `--salida`: guarda los registros en JSON.
+
+Referencia de calidad de cada instancia:
+
+- `optimo`: el costo de Backtracking o Held-Karp, si alguno terminó. Si ambos terminan con costos distintos, el experimento se detiene con un error, porque indicaría un fallo en un algoritmo exacto.
+- `mejorConocida`: si ningún exacto terminó, el menor costo encontrado.
+
+La desviación es `(costo − referencia) / referencia · 100`. No se calcula sin costo, sin referencia o con referencia 0.
+
+Cada registro del JSON tiene los campos del resultado individual y, a continuación, los del experimento. Ejemplo tomado de `resultados/piloto.json` (números redondeados):
+
+```json
+{
+  "instancia": "piloto_n05_s1",
+  "algoritmo": "NearestNeighbor",
+  "estado": "Completado",
+  "ruta": [0, 5, 3, 4, 1, 2, 0],
+  "costoTotal": 2839.0758,
+  "metricas": { "tiempoMs": 0.0003, "memoriaBytes": 34, "operaciones": 15, "estadosProcesados": null },
+  "mensaje": null,
+  "clientes": 5,
+  "repeticiones": 5,
+  "tipoReferencia": "optimo",
+  "costoReferencia": 2779.0071,
+  "desviacionPct": 2.1615
+}
+```
+
+`metricas.tiempoMs` es la mediana; `repeticiones` vale 0 si el algoritmo no se ejecutó; `tipoReferencia`, `costoReferencia` y `desviacionPct` valen `null` cuando no corresponden. En consola se muestra una tabla con una fila por instancia y algoritmo, y los mensajes de los resultados con estado `Error`.
+
+#### Modo `generar`
+
+Crea una instancia cartesiana con `--clientes` clientes (al menos 1) y la guarda sin matriz, porque se recalcula a partir de las coordenadas al cargarla:
+
+- coordenadas enteras en [0, 1000], obtenidas con `std::mt19937_64(semilla)` como el resto de dividir entre 1001. Ese generador produce la misma secuencia en cualquier compilador (`uniform_int_distribution` no lo garantiza);
+- ids `ALM`, `C1`, `C2`…; nombres `Almacén central`, `Cliente 1`…; unidad `unidades`;
+- el `id` de la instancia es el nombre del archivo sin extensión (`piloto_n05_s1.json` → `piloto_n05_s1`), y la semilla queda registrada.
+
+La misma semilla produce siempre el mismo archivo.
+
+#### Códigos de salida (los tres modos)
 
 | Código | Significado |
 | ------ | ----------- |
 | 0 | Ejecución correcta. `NoAplicable` y `LimiteExcedido` son respuestas esperadas, no errores. |
-| 1 | Archivo ilegible, JSON mal formado, instancia inválida (se listan todos sus errores), fallo al guardar o algún algoritmo con estado `Error`. |
+| 1 | Archivo o carpeta ilegible, JSON mal formado, instancia inválida (se listan todos sus errores), fallo al guardar, algún algoritmo con estado `Error` o exactos que no coinciden. |
 | 2 | Argumentos incorrectos; se muestra además el modo de uso. |
 
 En Windows la consola se cambia a UTF-8 mientras se ejecuta el programa, para mostrar bien las tildes, y se restaura al terminar.
 
 ## 10. Pruebas y experimentos
 
-Se utilizarán ejecutables de prueba propios, sin frameworks externos, registrados en CTest. Las comprobaciones usan la mini herramienta `tests/Comprobar.h`: cada fallo indica archivo y línea, y la prueba termina con código distinto de 0.
+Las pruebas son ejecutables propios, sin frameworks externos, registrados en CTest. Las comprobaciones usan la mini herramienta `tests/Comprobar.h`: cada fallo indica archivo y línea, y la prueba termina con código distinto de 0. Los archivos temporales que generan quedan dentro de `build/`.
 
-Comprobaciones iniciales:
-
-- Validación de matrices y datos incorrectos.
-- Cálculo del costo de rutas conocidas.
-- Inicio y retorno al almacén.
-- Visita única a cada cliente.
-- Coincidencia del costo óptimo de Backtracking y Held-Karp.
-- Comportamiento de Prim + DFS según la simetría y la desigualdad triangular.
-- Funcionamiento de Nearest Neighbor y desempates.
+| Prueba | Qué comprueba |
+| ------ | ------------- |
+| `test_numerico` | Tolerancia numérica, textos del modelo y disponibilidad de nlohmann/json. |
+| `test_validacion` | Matriz euclidiana, simetría, desigualdad triangular, validación de grafos, instancias y rutas, y función de costo. |
+| `test_json` | Contrato de entrada (modalidades, coherencia, errores), ida y vuelta de instancias y formato de salida. |
+| `test_exactos` | Backtracking y Held-Karp contra una fuerza bruta (hasta 8 clientes) y entre sí (hasta 10 clientes con matrices simétricas y asimétricas, y 12 con simétricas); límites, métricas, empates y determinismo. |
+| `test_aproximados` | Prim + DFS (aplicabilidad, garantía de factor 2, mensaje sin garantía) y Nearest Neighbor (matrices asimétricas, desempates); operaciones `n(n + 1) / 2`. |
+| `test_experimentos` | Generador (reproducibilidad y valores fijos de la semilla 1), carga de carpetas, mediana, referencias, desviaciones y JSON del experimento. |
+| `test_cli` | Los tres modos de la línea de comandos: salida en consola, archivos JSON, errores de uso y de archivo, y códigos de salida. |
+| `routeopt_resolver`, `routeopt_sin_argumentos` | El ejecutable real: termina bien con `ejemplo_n3.json` y falla sin argumentos. |
 
 Las instancias piloto se generan una vez con una semilla controlada y se guardan como JSON en `data/instancias/piloto/`, junto con su semilla. Los experimentos leen esos archivos, de modo que los resultados no dependen del compilador.
 
 Se generan 3 instancias por tamaño (semillas 1, 2 y 3). Cada algoritmo se ejecuta 5 veces por instancia y se reporta la mediana del tiempo; las demás métricas son deterministas.
+
+Las 24 instancias se generaron con este comando (PowerShell, desde la raíz del proyecto), que las vuelve a producir idénticas:
+
+```powershell
+foreach ($n in 5, 7, 9, 10, 12, 14, 16, 18) { foreach ($s in 1, 2, 3) {
+    .\build\routeopt generar --clientes $n --semilla $s --salida ("data\instancias\piloto\piloto_n{0:D2}_s{1}.json" -f $n, $s) } }
+```
+
+El número de clientes lleva dos dígitos (`n05`) para que el orden por nombre de archivo coincida con el orden por tamaño.
+
+Corrida piloto (compilación Release):
+
+```
+.\build\routeopt experimento data\instancias\piloto --salida resultados\piloto.json
+```
 
 Tamaños piloto:
 
@@ -339,9 +408,7 @@ Tamaños piloto:
 
 El experimento ejecuta los cuatro algoritmos en todas las instancias y los límites de la sección 7 deciden cuáles corren: por encima de su límite, un algoritmo queda registrado como `LimiteExcedido`. Por eso Backtracking también corre con 12 clientes, su límite.
 
-La cantidad de instancias y repeticiones podrá ajustarse según las mediciones.
-
-Las comparaciones oficiales utilizarán compilación Release y un entorno documentado.
+Los resultados de la corrida piloto están en `resultados/piloto.json` (96 registros: 24 instancias por 4 algoritmos). Al repetir la corrida solo cambian los tiempos. Las comparaciones oficiales usan compilación Release en el entorno de referencia (sección 2).
 
 ## 11. Interfaz y API HTTP — Versión posterior
 
@@ -371,21 +438,25 @@ Las distancias viales se incorporarán como matriz importada, posiblemente asim�
 
 El sistema deberá funcionar con instancias simuladas sin depender de Internet.
 
-## 13. Criterios para iniciar y cerrar etapas
+## 13. Criterios para cerrar etapas y estado del Avance 2
 
-La implementación comenzará por las estructuras, la construcción del grafo y las validaciones.
+Cada módulo debe compilar, tener responsabilidades claras y contar con pruebas relevantes antes de considerarse completado.
 
-Cada módulo deberá compilar, tener responsabilidades claras y contar con pruebas relevantes antes de considerarse completado.
+Evidencias reproducibles del Avance 2, por criterio de la rúbrica:
 
-Para el Avance 2 deberán existir evidencias reproducibles de:
+| Criterio | Evidencia |
+| -------- | --------- |
+| 1. Carga de nodos y matrices de distancia | `src/io/JsonInstancia.*`, `data/instancias/`, `test_json` |
+| 2. Construcción y validación del grafo | `src/core/Grafo.*`, `src/core/Validacion.*`, `test_validacion` |
+| 3. Backtracking y Held-Karp | `src/algorithms/Backtracking.cpp`, `HeldKarp.cpp`, `test_exactos` |
+| 4. MST + DFS y heurística | `src/algorithms/PrimDfs.cpp`, `NearestNeighbor.cpp`, `test_aproximados` |
+| 5. Métricas y función de costo | `src/algorithms/Ejecucion.cpp`, `calcularCostoRuta` en `src/core/Validacion.cpp` |
+| 6. Pilotos y resultados preliminares | `src/experiments/`, `data/instancias/piloto/` (24 instancias), `resultados/piloto.json`, `test_experimentos` |
 
-1. Carga de instancias.
-2. Construcción y validación de grafos.
-3. Backtracking y Held-Karp.
-4. Prim + DFS y Nearest Neighbor.
-5. Métricas y cálculo de costos.
-6. Simulaciones piloto y resultados preliminares.
+Pendiente para la etapa final:
 
-Pendiente para la etapa final: recomendación de algoritmo según el tamaño de la instancia (RF11) y exportación CSV si resulta útil para las gráficas.
+- Recomendación de algoritmo según el tamaño de la instancia (RF11).
+- Escenarios grandes: la comprobación O(V³) de la desigualdad triangular limita a Prim + DFS (unos 2 s con 1000 clientes en el entorno de referencia, aunque el algoritmo tarda milisegundos).
+- Exportación CSV, si resulta útil para las gráficas.
 
 Las decisiones pendientes se resolverán cuando resulten necesarias y se actualizará este documento únicamente si afectan al diseño o los contratos establecidos.

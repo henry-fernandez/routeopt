@@ -15,7 +15,7 @@ El problema se modela como una variante del Problema del Viajante (TSP): un veh�
 - **Prim + DFS:** aproximación basada en un árbol de expansión mínima.
 - **Nearest Neighbor:** heurística voraz del vecino más cercano.
 
-Los cuatro algoritmos se implementarán directamente en C++.
+Los cuatro algoritmos están implementados directamente en C++, sin bibliotecas ni servicios externos de optimización.
 
 ## Tecnologías
 
@@ -34,7 +34,7 @@ El motor algorítmico es independiente de la interfaz web y de los servicios geo
 
 ## Estado del desarrollo
 
-**Etapa actual:** implementación del Avance 2.
+**Etapa actual:** Avance 2 completo (prototipo funcional, pruebas reproducibles y simulaciones piloto).
 
 | Componente | Estado |
 | --- | --- |
@@ -42,9 +42,8 @@ El motor algorítmico es independiente de la interfaz web y de los servicios geo
 | Carga y exportación JSON de instancias y resultados | Implementado y probado |
 | Backtracking y Held-Karp | Implementado y probado |
 | Prim + DFS y Nearest Neighbor | Implementado y probado |
-| Ejecutable `routeopt`: modo `resolver` | Implementado y probado |
-| Ejecutable `routeopt`: modos `experimento` y `generar` | Pendiente |
-| Simulaciones piloto y resultados preliminares | Pendiente |
+| Ejecutable `routeopt`: modos `resolver`, `experimento` y `generar` | Implementado y probado |
+| Simulaciones piloto y resultados preliminares | 24 instancias en `data/instancias/piloto/`; resultados en `resultados/piloto.json` |
 
 La interfaz web y la integración geográfica se incorporarán en una versión posterior.
 
@@ -73,7 +72,21 @@ Resolver una instancia con los cuatro algoritmos y guardar los resultados en JSO
 build\routeopt resolver data\instancias\ejemplo_n3.json --salida resultados\ejemplo_n3.json
 ```
 
-Para un solo algoritmo se agrega `--algoritmo backtracking`, `heldkarp`, `primdfs` o `nearest`. `build\routeopt ayuda` muestra el modo de uso. Los detalles (salida en consola, códigos de salida) están en `docs/IMPLEMENTACION.md`, sección 9.
+Para un solo algoritmo se agrega `--algoritmo backtracking`, `heldkarp`, `primdfs` o `nearest`.
+
+Generar una instancia aleatoria reproducible (la misma semilla produce siempre el mismo archivo). En este ejemplo se guarda dentro de `build/`, que Git ignora:
+
+```
+build\routeopt generar --clientes 10 --semilla 4 --salida build\prueba_n10.json
+```
+
+Repetir la corrida piloto (los cuatro algoritmos sobre las 24 instancias, 5 repeticiones):
+
+```
+build\routeopt experimento data\instancias\piloto --salida resultados\piloto.json
+```
+
+`build\routeopt ayuda` muestra el modo de uso. Los detalles (opciones, salida en consola, formato JSON y códigos de salida) están en `docs/IMPLEMENTACION.md`, secciones 9 y 10.
 
 ## Documentación
 
