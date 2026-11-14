@@ -6,11 +6,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <random>
 #include <string>
 #include <vector>
 
 #include "Comprobar.h"
+#include "GrafosAleatorios.h"
 #include "algorithms/Algoritmos.h"
 #include "core/Grafo.h"
 #include "core/Modelo.h"
@@ -23,31 +23,7 @@ namespace {
 
 const std::string kDirInstancias = std::string(ROUTEOPT_DIR_FUENTE) + "/data/instancias/";
 
-// Matriz aleatoria reproducible. Simétrica: euclidiana sobre coordenadas enteras en [0, 1000].
-// Asimétrica: enteros independientes en [1, 100] para cada par (i, j).
-Grafo grafoAleatorio(std::size_t n, std::uint64_t semilla, bool simetrico) {
-    std::mt19937_64 generador(semilla);
-    Grafo grafo;
-    if (simetrico) {
-        std::vector<Ubicacion> ubicaciones;
-        for (std::size_t i = 0; i <= n; ++i) {
-            const auto x = static_cast<double>(generador() % 1001);
-            const auto y = static_cast<double>(generador() % 1001);
-            ubicaciones.push_back({"U" + std::to_string(i), "U", Coordenadas{x, y}});
-        }
-        grafo.distancias = construirMatrizEuclidiana(ubicaciones);
-    } else {
-        grafo.distancias.assign(n + 1, std::vector<double>(n + 1, 0.0));
-        for (std::size_t i = 0; i <= n; ++i) {
-            for (std::size_t j = 0; j <= n; ++j) {
-                if (i != j) {
-                    grafo.distancias[i][j] = static_cast<double>(1 + generador() % 100);
-                }
-            }
-        }
-    }
-    return grafo;
-}
+using prueba::grafoAleatorio;
 
 double costoFuerzaBruta(const Grafo& grafo) {
     std::vector<int> clientes;

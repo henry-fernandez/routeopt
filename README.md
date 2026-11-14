@@ -41,7 +41,7 @@ El motor algorítmico es independiente de la interfaz web y de los servicios geo
 | Modelo de datos, grafo y validaciones | Implementado y probado |
 | Carga y exportación JSON de instancias y resultados | Implementado y probado |
 | Backtracking y Held-Karp | Implementado y probado |
-| Prim + DFS y Nearest Neighbor | Pendiente |
+| Prim + DFS y Nearest Neighbor | Implementado y probado |
 | Ejecutable `routeopt` (`resolver`, `experimento`, `generar`) | Pendiente |
 | Simulaciones piloto y resultados preliminares | Pendiente |
 

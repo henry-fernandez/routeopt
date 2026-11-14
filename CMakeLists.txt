@@ -33,6 +33,8 @@ add_library(routeopt_lib STATIC
     src/io/JsonResultado.cpp
     src/algorithms/Backtracking.cpp
     src/algorithms/HeldKarp.cpp
+    src/algorithms/PrimDfs.cpp
+    src/algorithms/NearestNeighbor.cpp
     src/algorithms/Ejecucion.cpp
 )
 target_include_directories(routeopt_lib PUBLIC src)
@@ -54,3 +56,4 @@ agregar_prueba(test_numerico)
 agregar_prueba(test_validacion)
 agregar_prueba(test_json)
 agregar_prueba(test_exactos)
+agregar_prueba(test_aproximados)

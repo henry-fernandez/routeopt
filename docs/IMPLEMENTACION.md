@@ -208,9 +208,11 @@ Backtracking y Held-Karp deberán obtener soluciones óptimas cuando completen s
 
 **Held-Karp:** los estados son pares (subconjunto de clientes visitados, último cliente). Reconstruye la ruta a partir de la tabla de predecesores.
 
-**Prim + DFS:** solo se aplica a matrices simétricas; con una matriz asimétrica devuelve `NoAplicable`. Con una matriz simétrica se ejecuta siempre, y `mensaje` indica si se cumple la desigualdad triangular, condición para la garantía de aproximación de factor 2.
+**Prim + DFS:** solo se aplica a matrices simétricas; con una matriz asimétrica devuelve `NoAplicable`. Con una matriz simétrica se ejecuta siempre, y `mensaje` indica si se cumple la desigualdad triangular, condición para la garantía de aproximación de factor 2. Ambas comprobaciones (la triangular es O(V³)) se hacen antes de medir el tiempo, porque son propiedades de la instancia y no parte del algoritmo. Prim usa la versión con arreglos, O(V²), adecuada para grafos completos; el DFS en preorden visita los hijos en orden creciente.
 
-**Nearest Neighbor:** comienza siempre en el almacén.
+**Nearest Neighbor:** comienza siempre en el almacén y avanza al cliente no visitado más cercano. Funciona con matrices asimétricas, usando la distancia en el sentido del viaje.
+
+Prim + DFS y Nearest Neighbor consultan la matriz exactamente `n(n + 1) / 2` veces y no tienen límite de tamaño.
 
 Los empates se resuelven determinísticamente, priorizando índices menores en cada decisión del algoritmo:
 

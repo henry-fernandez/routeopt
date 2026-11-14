@@ -6,6 +6,7 @@
 #include <string>
 
 #include "algorithms/Algoritmos.h"
+#include "core/Grafo.h"
 #include "core/Validacion.h"
 
 namespace routeopt {
@@ -43,7 +44,20 @@ Resultado ejecutarAlgoritmo(Algoritmo algoritmo, const Grafo& grafo) {
         return limite(kMaxClientesHeldKarp);
     }
 
-    // 3. Ejecución medida: el cronómetro cubre solo la llamada al algoritmo.
+    // 3. Condiciones de aplicabilidad de Prim + DFS, fuera de la medición de tiempo.
+    std::string mensajeGarantia;
+    if (algoritmo == Algoritmo::PrimDfs) {
+        if (!esSimetrica(grafo)) {
+            return sinEjecutar(algoritmo, Estado::NoAplicable,
+                               "La matriz es asimétrica: Prim + DFS requiere distancias simétricas "
+                               "(un árbol de expansión mínima se define sobre un grafo no dirigido)");
+        }
+        mensajeGarantia = cumpleDesigualdadTriangular(grafo)
+                              ? "Se cumple la desigualdad triangular: el costo es como máximo 2 veces el óptimo"
+                              : "No se cumple la desigualdad triangular: sin garantía de aproximación";
+    }
+
+    // 4. Ejecución medida: el cronómetro cubre solo la llamada al algoritmo.
     SolucionAlgoritmo solucion;
     double tiempoMs = 0.0;
     try {
@@ -56,8 +70,11 @@ Resultado ejecutarAlgoritmo(Algoritmo algoritmo, const Grafo& grafo) {
                 solucion = resolverHeldKarp(grafo);
                 break;
             case Algoritmo::PrimDfs:
+                solucion = resolverPrimDfs(grafo);
+                break;
             case Algoritmo::NearestNeighbor:
-                return sinEjecutar(algoritmo, Estado::Error, "Algoritmo aún no implementado");
+                solucion = resolverNearestNeighbor(grafo);
+                break;
         }
         const auto fin = std::chrono::steady_clock::now();
         tiempoMs = std::chrono::duration<double, std::milli>(fin - inicio).count();
@@ -70,7 +87,7 @@ Resultado ejecutarAlgoritmo(Algoritmo algoritmo, const Grafo& grafo) {
     resultado.algoritmo = algoritmo;
     resultado.metricas = Metricas{tiempoMs, solucion.memoriaBytes, solucion.operaciones, solucion.estadosProcesados};
 
-    // 4. Validación de la ruta y costo con la función compartida.
+    // 5. Validación de la ruta y costo con la función compartida.
     const std::string motivo = validarRuta(grafo, solucion.ruta);
     if (!motivo.empty()) {
         resultado.estado = Estado::Error;
@@ -80,6 +97,7 @@ Resultado ejecutarAlgoritmo(Algoritmo algoritmo, const Grafo& grafo) {
     resultado.estado = Estado::Completado;
     resultado.ruta = solucion.ruta;
     resultado.costoTotal = calcularCostoRuta(grafo, solucion.ruta);
+    resultado.mensaje = mensajeGarantia;  // Vacío salvo en Prim + DFS.
     return resultado;
 }
 

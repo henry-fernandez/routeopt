@@ -33,6 +33,13 @@ SolucionAlgoritmo resolverBacktracking(const Grafo& grafo);
 // y O(n · 2ⁿ) en memoria.
 SolucionAlgoritmo resolverHeldKarp(const Grafo& grafo);
 
+// Aproximación. MST con Prim y recorrido DFS en preorden. O(n²). Requiere una matriz simétrica;
+// con desigualdad triangular garantiza un costo de como máximo 2 veces el óptimo.
+SolucionAlgoritmo resolverPrimDfs(const Grafo& grafo);
+
+// Heurística voraz. Siempre al cliente no visitado más cercano. O(n²). Sin garantía de calidad.
+SolucionAlgoritmo resolverNearestNeighbor(const Grafo& grafo);
+
 // Ejecuta el algoritmo indicado y arma el Resultado completo (estado, ruta, costo, métricas, mensaje).
 Resultado ejecutarAlgoritmo(Algoritmo algoritmo, const Grafo& grafo);
 
