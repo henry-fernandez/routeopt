@@ -18,9 +18,13 @@ struct Coordenadas {
 struct Ubicacion {
     std::string id;
     std::string nombre;
+    // std::optional: el valor puede faltar (en JSON, null). "if (coordenadas)" pregunta si existe,
+    // y "*coordenadas" o "coordenadas->x" lo usan.
     std::optional<Coordenadas> coordenadas;
 };
 
+// enum class: cada valor se escribe con su tipo delante (TipoCoordenadas::Ninguna) y no se mezcla
+// con números enteros.
 enum class TipoCoordenadas { Cartesianas, Geograficas, Ninguna };
 
 // Grafo completo representado por su matriz de distancias V x V.
@@ -29,6 +33,7 @@ struct Grafo {
     std::vector<std::vector<double>> distancias;
 
     std::size_t numVertices() const { return distancias.size(); }
+    // El caso vacío evita calcular 0 - 1 con size_t (sin signo), que daría un número enorme.
     std::size_t numClientes() const { return distancias.empty() ? 0 : distancias.size() - 1; }
 };
 
@@ -61,6 +66,9 @@ struct Resultado {
     std::string mensaje;                 // Vacío cuando no hay nada que explicar (null en JSON).
 };
 
+// Textos de los enum, los mismos que aparecen en el JSON y en la consola. Son "inline" porque
+// están definidas en esta cabecera. El return final nunca se alcanza (el switch cubre todos los
+// valores), pero sin él el compilador avisa que la función podría terminar sin devolver nada.
 inline const char* aTexto(Algoritmo algoritmo) {
     switch (algoritmo) {
         case Algoritmo::Backtracking: return "Backtracking";

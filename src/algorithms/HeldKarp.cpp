@@ -19,9 +19,9 @@
 
 namespace routeopt {
 
-// Si alguien sube el límite de clientes, la compilación falla antes de que las estructuras se desborden:
-// una máscara necesita un bit por cliente (64 bits en un sistema de 64 bits). Eso deja como máximo
-// 63 clientes, así que el índice de un cliente también cabe en int8_t (hasta 127).
+// Protección por si alguien sube el límite: la compilación falla si la máscara no tuviera un bit
+// para cada cliente (64 bits en un sistema de 64 bits). Con 63 clientes como máximo, el índice de
+// un cliente también cabe en int8_t, que llega hasta 127.
 static_assert(kMaxClientesHeldKarp < sizeof(std::size_t) * 8, "La máscara necesita un bit por cliente");
 
 SolucionAlgoritmo resolverHeldKarp(const Grafo& grafo) {
@@ -31,23 +31,28 @@ SolucionAlgoritmo resolverHeldKarp(const Grafo& grafo) {
     const std::size_t todos = numMascaras - 1;  // Los n bits encendidos: todos los clientes visitados.
     constexpr double kInfinito = std::numeric_limits<double>::infinity();
 
-    // bit(j): máscara que contiene solo al cliente j. Se usa std::size_t{1} y no 1, porque un 1 de tipo
-    // int se desborda al desplazarlo 31 posiciones o más.
+    // bit(j) es una función local (lambda): devuelve la máscara que contiene solo al cliente j. Se usa
+    // std::size_t{1} y no 1, porque un 1 de tipo int se desborda al desplazarlo 31 posiciones o más.
     const auto bit = [](std::size_t j) { return std::size_t{1} << j; };
 
-    // Tablas planas de numMascaras x n: el estado (S, j) está en la posición S * n + j.
+    // Tablas planas de numMascaras x n: el estado (S, j) está en la posición S * n + j. Un solo bloque
+    // ocupa menos memoria que un vector por cada máscara. pos() calcula esa posición; [n] le da acceso
+    // al valor de n.
     std::vector<double> costo(numMascaras * n, kInfinito);
-    std::vector<std::int8_t> predecesor(numMascaras * n, -1);  // Cabe en int8_t (ver static_assert).
+    // int8_t (1 byte) y no int (4 bytes): con 20 clientes ahorra unos 60 MB. -1 significa "sin predecesor".
+    std::vector<std::int8_t> predecesor(numMascaras * n, -1);
     const auto pos = [n](std::size_t mascara, std::size_t j) { return mascara * n + j; };
 
     std::uint64_t operaciones = 0;
     std::uint64_t estados = 0;
 
+    // Caso base: ir del almacén directamente a cada cliente.
     for (std::size_t j = 0; j < n; ++j) {
         ++operaciones;
         costo[pos(bit(j), j)] = d[0][j + 1];
     }
 
+    // Transición: cada estado (S, j) se extiende con un cliente k que aún no está en S.
     for (std::size_t mascara = 1; mascara <= todos; ++mascara) {
         for (std::size_t j = 0; j < n; ++j) {
             if ((mascara & bit(j)) == 0) {
@@ -70,7 +75,7 @@ SolucionAlgoritmo resolverHeldKarp(const Grafo& grafo) {
         }
     }
 
-    // Cerrar el ciclo volviendo al almacén.
+    // Respuesta: cerrar el ciclo volviendo al almacén desde el mejor último cliente.
     double mejorCosto = kInfinito;
     std::size_t ultimo = 0;
     for (std::size_t j = 0; j < n; ++j) {
@@ -91,7 +96,7 @@ SolucionAlgoritmo resolverHeldKarp(const Grafo& grafo) {
     while (actual != -1) {  // -1: el primer cliente de la ruta no tiene predecesor.
         const auto j = static_cast<std::size_t>(actual);
         ruta.push_back(actual + 1);            // El bit j corresponde al vértice j + 1.
-        actual = predecesor[pos(mascara, j)];  // int8_t pasa a int sin pérdida.
+        actual = predecesor[pos(mascara, j)];
         mascara &= ~bit(j);                    // Quitar j del subconjunto.
     }
     ruta.push_back(0);

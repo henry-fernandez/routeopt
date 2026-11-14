@@ -30,13 +30,14 @@ Resultado limiteExcedido(Algoritmo algoritmo, std::size_t clientes, std::size_t 
 }  // namespace
 
 Resultado ejecutarAlgoritmo(Algoritmo algoritmo, const Grafo& grafo) {
-    // 1. El grafo debe ser válido (normalmente ya lo validó la carga de la instancia).
+    // Normalmente la carga de la instancia ya validó el grafo; se repite por si llega por otra vía
+    // (las pruebas o la futura API).
     const std::vector<std::string> errores = validarGrafo(grafo);
     if (!errores.empty()) {
         return sinEjecutar(algoritmo, Estado::Error, "Grafo inválido: " + errores.front());
     }
 
-    // 2. Límites de tamaño de los algoritmos exactos.
+    // Por encima de su límite de clientes, los algoritmos exactos no se ejecutan.
     const std::size_t n = grafo.numClientes();
     if (algoritmo == Algoritmo::Backtracking && n > kMaxClientesBacktracking) {
         return limiteExcedido(algoritmo, n, kMaxClientesBacktracking);
@@ -45,7 +46,8 @@ Resultado ejecutarAlgoritmo(Algoritmo algoritmo, const Grafo& grafo) {
         return limiteExcedido(algoritmo, n, kMaxClientesHeldKarp);
     }
 
-    // 3. Condiciones de aplicabilidad de Prim + DFS, fuera de la medición de tiempo.
+    // Prim + DFS: la simetría y la desigualdad triangular se comprueban antes de medir el tiempo,
+    // porque son propiedades de la instancia y no parte del algoritmo.
     std::string mensajeGarantia;
     if (algoritmo == Algoritmo::PrimDfs) {
         if (!esSimetrica(grafo)) {
@@ -60,7 +62,7 @@ Resultado ejecutarAlgoritmo(Algoritmo algoritmo, const Grafo& grafo) {
         }
     }
 
-    // 4. Ejecución medida: el cronómetro cubre solo la llamada al algoritmo.
+    // Solo la llamada al algoritmo queda dentro del cronómetro.
     SolucionAlgoritmo solucion;
     double tiempoMs = 0.0;
     try {
@@ -80,6 +82,7 @@ Resultado ejecutarAlgoritmo(Algoritmo algoritmo, const Grafo& grafo) {
                 break;
         }
         const auto fin = std::chrono::steady_clock::now();
+        // Diferencia entre los dos instantes, en milisegundos con decimales.
         tiempoMs = std::chrono::duration<double, std::milli>(fin - inicio).count();
     } catch (const std::exception& error) {
         // Por ejemplo, falta de memoria en una tabla de Held-Karp muy grande.
@@ -95,7 +98,7 @@ Resultado ejecutarAlgoritmo(Algoritmo algoritmo, const Grafo& grafo) {
     metricas.estadosProcesados = solucion.estadosProcesados;
     resultado.metricas = metricas;
 
-    // 5. Validación de la ruta y costo con la función compartida.
+    // Ninguna ruta se acepta sin validarla, y su costo siempre sale de la función compartida.
     const std::string motivo = validarRuta(grafo, solucion.ruta);
     if (!motivo.empty()) {
         resultado.estado = Estado::Error;

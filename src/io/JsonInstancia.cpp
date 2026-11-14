@@ -11,10 +11,15 @@
 
 namespace routeopt {
 
+// json para leer (el orden de los campos no importa) y ordered_json para escribir (los campos
+// quedan en el orden del contrato).
 using nlohmann::json;
 using nlohmann::ordered_json;
 
 namespace {
+
+// Las funciones de lectura no se detienen en el primer error: lo agregan a `errores` y siguen,
+// para informar todos los problemas de la instancia a la vez.
 
 std::string unirErrores(const std::vector<std::string>& errores) {
     std::string texto = "Instancia inválida:";
@@ -24,6 +29,7 @@ std::string unirErrores(const std::vector<std::string>& errores) {
     return texto;
 }
 
+// Registra cada campo del objeto que no esté en `permitidos` (it.key() es el nombre del campo).
 void rechazarCamposDesconocidos(const json& objeto, const std::set<std::string>& permitidos,
                                 const std::string& contexto, std::vector<std::string>& errores) {
     for (auto it = objeto.begin(); it != objeto.end(); ++it) {
@@ -48,6 +54,7 @@ bool leerTextoObligatorio(const json& objeto, const std::string& campo, const st
     return true;
 }
 
+// Devuelve las coordenadas, o std::nullopt ("sin valor") si tienen errores.
 std::optional<Coordenadas> leerCoordenadas(const json& valor, const std::string& contexto,
                                            std::vector<std::string>& errores) {
     if (!valor.is_object()) {
@@ -120,6 +127,7 @@ std::vector<std::vector<double>> leerMatriz(const json& valor, std::vector<std::
 
 }  // namespace
 
+// what() recibe el texto con todos los errores; std::move traslada la lista sin copiarla.
 ErrorInstancia::ErrorInstancia(std::vector<std::string> errores)
     : std::runtime_error(unirErrores(errores)), errores_(std::move(errores)) {}
 
@@ -128,7 +136,7 @@ Instancia instanciaDesdeJson(const json& raiz) {
         throw ErrorInstancia({"El contenido debe ser un objeto JSON"});
     }
 
-    // 1. Campos y tipos.
+    // Primero se revisan los campos y sus tipos; los errores se acumulan y se informan juntos.
     std::vector<std::string> errores;
     const std::string contexto = "La instancia ";
     rechazarCamposDesconocidos(
@@ -176,7 +184,7 @@ Instancia instanciaDesdeJson(const json& raiz) {
         throw ErrorInstancia(errores);
     }
 
-    // 2. Reglas de coherencia: de dónde salen las distancias.
+    // Con los campos correctos, se decide de dónde salen las distancias.
     if (hayMatriz) {
         instancia.grafo.distancias = matriz;  // La matriz prevalece sobre las coordenadas.
     } else if (instancia.tipoCoordenadas == TipoCoordenadas::Ninguna) {
@@ -196,7 +204,7 @@ Instancia instanciaDesdeJson(const json& raiz) {
         instancia.grafo.distancias = construirMatrizEuclidiana(instancia.ubicaciones);
     }
 
-    // 3. Validación completa (identificadores, matriz, coordenadas, unidad).
+    // Por último, la validación completa: identificadores, matriz, coordenadas y unidad.
     errores = validarInstancia(instancia);
     if (!errores.empty()) {
         throw ErrorInstancia(errores);
@@ -221,7 +229,7 @@ Instancia cargarInstancia(const std::string& rutaArchivo) {
 }
 
 std::vector<Instancia> cargarInstanciasDeCarpeta(const std::string& carpeta) {
-    namespace fs = std::filesystem;
+    namespace fs = std::filesystem;  // Alias: fs:: en lugar de std::filesystem::.
     if (!fs::is_directory(carpeta)) {
         throw std::runtime_error("La carpeta '" + carpeta + "' no existe");
     }
@@ -276,6 +284,7 @@ ordered_json instanciaAJson(const Instancia& instancia, bool incluirMatriz) {
         elemento["id"] = ubicacion.id;
         elemento["nombre"] = ubicacion.nombre;
         if (ubicacion.coordenadas) {
+            // Las llaves anidadas forman el objeto {"x": ..., "y": ...}.
             elemento["coordenadas"] = {{"x", ubicacion.coordenadas->x}, {"y", ubicacion.coordenadas->y}};
         }
         salida["ubicaciones"].push_back(elemento);
@@ -287,6 +296,8 @@ ordered_json instanciaAJson(const Instancia& instancia, bool incluirMatriz) {
 }
 
 void guardarInstancia(const Instancia& instancia, const std::string& rutaArchivo, bool incluirMatriz) {
+    // dump(2): texto con sangría de 2 espacios. El "\n" final deja el archivo terminado en un salto
+    // de línea.
     escribirArchivoTexto(rutaArchivo, instanciaAJson(instancia, incluirMatriz).dump(2) + "\n");
 }
 

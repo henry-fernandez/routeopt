@@ -15,11 +15,15 @@ namespace routeopt {
 
 namespace {
 
+// Estado que comparten todas las llamadas recursivas. Agruparlo en un struct evita pasar estos
+// datos como parámetros en cada llamada.
 struct Busqueda {
-    const std::vector<std::vector<double>>& d;
+    const std::vector<std::vector<double>>& d;  // Referencia a la matriz: no se copia.
     std::size_t n;  // Número de clientes.
 
-    std::vector<char> visitado;  // visitado[v] para v en 0..n
+    // 1 si el vértice ya está en la ruta actual. Se usa char y no bool porque vector<bool> es un
+    // caso especial que guarda bits; con char cada marca ocupa 1 byte, como cuenta la memoria.
+    std::vector<char> visitado;
     std::vector<int> rutaActual;  // Empieza en 0; crece y decrece durante la búsqueda.
     std::vector<int> mejorRuta;
     double mejorCosto = std::numeric_limits<double>::infinity();
@@ -35,6 +39,7 @@ struct Busqueda {
         rutaActual.push_back(0);
     }
 
+    // Prueba todas las formas de continuar la ruta desde `actual`, que ya acumula `costoParcial`.
     void explorar(std::size_t actual, double costoParcial) {
         ++nodosExplorados;
 
@@ -61,6 +66,7 @@ struct Busqueda {
             visitado[j] = 1;
             rutaActual.push_back(static_cast<int>(j));  // La ruta usa int (contrato JSON).
             explorar(j, nuevoCosto);
+            // Retroceso: deshacer la elección para probar el siguiente cliente.
             rutaActual.pop_back();
             visitado[j] = 0;
         }

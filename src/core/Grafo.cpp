@@ -17,6 +17,8 @@ std::vector<std::vector<double>> construirMatrizEuclidiana(const std::vector<Ubi
 
     const std::size_t V = ubicaciones.size();
     std::vector<std::vector<double>> distancias(V, std::vector<double>(V, 0.0));
+    // Cada par se calcula una sola vez y se copia en las dos direcciones: así la matriz queda
+    // exactamente simétrica.
     for (std::size_t i = 0; i < V; ++i) {
         for (std::size_t j = i + 1; j < V; ++j) {
             const double dx = ubicaciones[i].coordenadas->x - ubicaciones[j].coordenadas->x;

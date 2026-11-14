@@ -49,6 +49,7 @@ ordered_json resultadoAJson(const Resultado& resultado, const std::string& idIns
 }
 
 ordered_json resultadosAJson(const std::vector<Resultado>& resultados, const std::string& idInstancia) {
+    // Se parte de una lista vacía para que, sin resultados, el archivo tenga [] y no null.
     ordered_json lista = ordered_json::array();
     for (const Resultado& resultado : resultados) {
         lista.push_back(resultadoAJson(resultado, idInstancia));

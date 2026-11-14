@@ -13,7 +13,9 @@ std::string posicion(std::size_t i, std::size_t j) {
     return "[" + std::to_string(i) + "][" + std::to_string(j) + "]";
 }
 
-// Un texto formado solo por espacios cuenta como vacío.
+// Un texto formado solo por espacios cuenta como vacío. isspace() necesita un unsigned char: en un
+// char, los bytes de las letras con tilde son negativos, y pasarlos sin convertir es comportamiento
+// indefinido.
 bool estaEnBlanco(const std::string& texto) {
     for (const char c : texto) {
         if (!std::isspace(static_cast<unsigned char>(c))) {

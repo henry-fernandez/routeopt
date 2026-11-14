@@ -26,7 +26,6 @@ SolucionAlgoritmo resolverNearestNeighbor(const Grafo& grafo) {
 
     std::size_t actual = 0;
     for (std::size_t paso = 0; paso < n; ++paso) {
-        // Buscar el cliente no visitado más cercano a la posición actual.
         std::size_t elegido = 0;
         double distanciaElegida = std::numeric_limits<double>::infinity();
         for (std::size_t j = 1; j <= n; ++j) {

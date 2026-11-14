@@ -9,7 +9,7 @@
 #include <nlohmann/json.hpp>
 
 #include "core/Modelo.h"
-#include "experiments/Experimento.h"
+#include "experiments/Experimento.h"  // Solo por la estructura RegistroExperimento.
 
 namespace routeopt {
 

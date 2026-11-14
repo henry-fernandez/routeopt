@@ -6,7 +6,7 @@
 namespace routeopt {
 
 bool casiIguales(double a, double b) {
-    const double escala = std::max({1.0, std::fabs(a), std::fabs(b)});
+    const double escala = std::max({1.0, std::fabs(a), std::fabs(b)});  // El mayor de los tres.
     return std::fabs(a - b) <= kToleranciaRelativa * escala;
 }
 

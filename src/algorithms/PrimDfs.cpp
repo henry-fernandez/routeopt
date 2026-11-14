@@ -37,15 +37,15 @@ SolucionAlgoritmo resolverPrimDfs(const Grafo& grafo) {
     const std::size_t V = grafo.numVertices();
     std::uint64_t operaciones = 0;
 
-    // --- Prim ---
-    // clave[v]: costo de la arista más barata que conecta v con el árbol; padre[v]: su otro extremo.
-    // padre[0] no se usa: el almacén es la raíz del árbol.
+    // Prim: el árbol crece desde el almacén. clave[v] es el costo de la arista más barata que
+    // conecta v con el árbol y padre[v], su otro extremo. padre[0] no se usa: el almacén es la raíz.
     std::vector<double> clave(V, std::numeric_limits<double>::infinity());
     std::vector<std::size_t> padre(V, 0);
     std::vector<char> enArbol(V, 0);
     clave[0] = 0.0;
 
     for (std::size_t paso = 0; paso < V; ++paso) {
+        // Elegir el vértice fuera del árbol con la clave más baja (ante un empate, el de menor índice).
         std::size_t u = V;  // V significa "aún no elegido".
         for (std::size_t v = 0; v < V; ++v) {
             if (!enArbol[v] && (u == V || clave[v] < clave[u])) {
@@ -53,6 +53,7 @@ SolucionAlgoritmo resolverPrimDfs(const Grafo& grafo) {
             }
         }
         enArbol[u] = 1;
+        // Con u ya en el árbol, quizá a algún vértice le conviene más conectarse a través de u.
         for (std::size_t v = 0; v < V; ++v) {
             if (enArbol[v]) {
                 continue;
@@ -71,7 +72,7 @@ SolucionAlgoritmo resolverPrimDfs(const Grafo& grafo) {
         hijos[padre[v]].push_back(v);
     }
 
-    // --- DFS en preorden desde el almacén ---
+    // DFS: recorrer el árbol en preorden desde el almacén da el orden de visita.
     std::vector<int> ruta;
     ruta.reserve(V + 1);
     recorrerEnPreorden(hijos, 0, ruta);
