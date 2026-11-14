@@ -42,7 +42,8 @@ El motor algorítmico es independiente de la interfaz web y de los servicios geo
 | Carga y exportación JSON de instancias y resultados | Implementado y probado |
 | Backtracking y Held-Karp | Implementado y probado |
 | Prim + DFS y Nearest Neighbor | Implementado y probado |
-| Ejecutable `routeopt` (`resolver`, `experimento`, `generar`) | Pendiente |
+| Ejecutable `routeopt`: modo `resolver` | Implementado y probado |
+| Ejecutable `routeopt`: modos `experimento` y `generar` | Pendiente |
 | Simulaciones piloto y resultados preliminares | Pendiente |
 
 La interfaz web y la integración geográfica se incorporarán en una versión posterior.
@@ -64,7 +65,15 @@ ctest --preset release
 
 Todo lo generado queda en `build/`. En Visual Studio Code, la extensión CMake Tools detecta el preset **Release (MSYS2 UCRT64 + Ninja)** y permite compilar y ejecutar las pruebas desde la barra inferior.
 
-Las instrucciones de ejecución de `routeopt` se agregarán cuando el ejecutable esté disponible.
+## Ejecución
+
+Resolver una instancia con los cuatro algoritmos y guardar los resultados en JSON:
+
+```
+build\routeopt resolver data\instancias\ejemplo_n3.json --salida resultados\ejemplo_n3.json
+```
+
+Para un solo algoritmo se agrega `--algoritmo backtracking`, `heldkarp`, `primdfs` o `nearest`. `build\routeopt ayuda` muestra el modo de uso. Los detalles (salida en consola, códigos de salida) están en `docs/IMPLEMENTACION.md`, sección 9.
 
 ## Documentación
 

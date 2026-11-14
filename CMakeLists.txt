@@ -36,10 +36,15 @@ add_library(routeopt_lib STATIC
     src/algorithms/PrimDfs.cpp
     src/algorithms/NearestNeighbor.cpp
     src/algorithms/Ejecucion.cpp
+    src/cli/LineaDeComandos.cpp
 )
 target_include_directories(routeopt_lib PUBLIC src)
 # nlohmann/json se marca como SYSTEM para no mezclar sus avisos con los nuestros.
 target_include_directories(routeopt_lib SYSTEM PUBLIC external)
+
+# Programa de línea de comandos.
+add_executable(routeopt src/main.cpp)
+target_link_libraries(routeopt PRIVATE routeopt_lib)
 
 # Pruebas: cada archivo tests/<nombre>.cpp es un ejecutable registrado en CTest.
 enable_testing()
@@ -57,3 +62,12 @@ agregar_prueba(test_validacion)
 agregar_prueba(test_json)
 agregar_prueba(test_exactos)
 agregar_prueba(test_aproximados)
+agregar_prueba(test_cli)
+# Carpeta de compilación, donde test_cli escribe sus archivos temporales.
+target_compile_definitions(test_cli PRIVATE ROUTEOPT_DIR_COMPILACION="${CMAKE_CURRENT_BINARY_DIR}")
+
+# Pruebas del ejecutable real (pasan según el código de salida).
+add_test(NAME routeopt_resolver
+         COMMAND routeopt resolver "${PROJECT_SOURCE_DIR}/data/instancias/ejemplo_n3.json")
+add_test(NAME routeopt_sin_argumentos COMMAND routeopt)
+set_tests_properties(routeopt_sin_argumentos PROPERTIES WILL_FAIL TRUE)

@@ -53,7 +53,8 @@ Estructura inicial propuesta, sujeta a ajustes durante la implementación:
 | `src/algorithms/`  | Implementaciones de los cuatro algoritmos |
 | `src/io/`          | Lectura y escritura de JSON               |
 | `src/experiments/` | Generación de instancias y mediciones     |
-| `src/main.cpp`     | Coordinación de la aplicación             |
+| `src/cli/`         | Línea de comandos: argumentos, tablas y códigos de salida |
+| `src/main.cpp`     | Punto de entrada: solo llama a `src/cli/` |
 | `tests/`           | Pruebas reproducibles                     |
 | `data/instancias/` | Instancias de referencia                  |
 | `data/instancias/piloto/` | Instancias piloto generadas        |
@@ -282,7 +283,34 @@ Un único ejecutable `routeopt` con tres modos:
 - `experimento`: ejecuta las simulaciones piloto y calcula las comparaciones.
 - `generar`: crea una instancia cartesiana a partir de un número de clientes y una semilla.
 
-`resolver` y `experimento` muestran tablas en consola y exportan resultados en JSON. Los argumentos de cada modo se documentarán al implementarlo.
+`resolver` y `experimento` muestran tablas en consola y exportan resultados en JSON. Los argumentos de `experimento` y `generar` se documentarán al implementarlos.
+
+#### Modo `resolver`
+
+```
+routeopt resolver <instancia.json> [--algoritmo NOMBRE] [--salida resultados.json]
+routeopt ayuda
+```
+
+- `--algoritmo`: `backtracking`, `heldkarp`, `primdfs`, `nearest` o `todos` (por defecto). Se distinguen mayúsculas y minúsculas.
+- `--salida`: guarda la lista de resultados en JSON según el contrato anterior. Sin esta opción solo se muestra la consola. Crea las carpetas que falten.
+- Cada opción se indica una sola vez. Las opciones desconocidas y los argumentos de más se rechazan.
+
+En consola se muestran:
+
+1. una tabla con estado, costo, tiempo, memoria, operaciones y estados procesados de cada algoritmo (`-` cuando el dato no existe);
+2. las rutas, con los `id` de las ubicaciones;
+3. los mensajes (garantía de Prim + DFS o motivo de `NoAplicable`, `LimiteExcedido` y `Error`).
+
+Códigos de salida:
+
+| Código | Significado |
+| ------ | ----------- |
+| 0 | Ejecución correcta. `NoAplicable` y `LimiteExcedido` son respuestas esperadas, no errores. |
+| 1 | Archivo ilegible, JSON mal formado, instancia inválida (se listan todos sus errores), fallo al guardar o algún algoritmo con estado `Error`. |
+| 2 | Argumentos incorrectos; se muestra además el modo de uso. |
+
+En Windows la consola se cambia a UTF-8 mientras se ejecuta el programa, para mostrar bien las tildes, y se restaura al terminar.
 
 ## 10. Pruebas y experimentos
 
@@ -307,7 +335,9 @@ Tamaños piloto:
 | Grupo     | Clientes        | Algoritmos                          |
 | --------- | --------------- | ----------------------------------- |
 | Pequeñas  | 5, 7, 9 y 10    | Los cuatro                          |
-| Medianas  | 12, 14, 16 y 18 | Held-Karp, Prim + DFS y Nearest Neighbor |
+| Medianas  | 12, 14, 16 y 18 | Held-Karp, Prim + DFS y Nearest Neighbor; Backtracking solo con 12 |
+
+El experimento ejecuta los cuatro algoritmos en todas las instancias y los límites de la sección 7 deciden cuáles corren: por encima de su límite, un algoritmo queda registrado como `LimiteExcedido`. Por eso Backtracking también corre con 12 clientes, su límite.
 
 La cantidad de instancias y repeticiones podrá ajustarse según las mediciones.
 
