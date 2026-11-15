@@ -18,13 +18,11 @@ struct Coordenadas {
 struct Ubicacion {
     std::string id;
     std::string nombre;
-    // std::optional: el valor puede faltar (en JSON, null). "if (coordenadas)" pregunta si existe,
-    // y "*coordenadas" o "coordenadas->x" lo usan.
+    // Puede faltar (null en JSON). Se consulta con if (coordenadas) y se usa con coordenadas->x.
     std::optional<Coordenadas> coordenadas;
 };
 
-// enum class: cada valor se escribe con su tipo delante (TipoCoordenadas::Ninguna) y no se mezcla
-// con números enteros.
+// enum class: se escribe TipoCoordenadas::Ninguna y no se convierte en entero.
 enum class TipoCoordenadas { Cartesianas, Geograficas, Ninguna };
 
 // Grafo completo representado por su matriz de distancias V x V.

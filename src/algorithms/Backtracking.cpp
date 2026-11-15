@@ -64,7 +64,7 @@ struct Busqueda {
                 continue;  // Poda: esta rama ya no puede mejorar la mejor ruta conocida.
             }
             visitado[j] = 1;
-            rutaActual.push_back(static_cast<int>(j));  // La ruta usa int (contrato JSON).
+            rutaActual.push_back(static_cast<int>(j));  // La ruta usa int (formato JSON).
             explorar(j, nuevoCosto);
             // Retroceso: deshacer la elección para probar el siguiente cliente.
             rutaActual.pop_back();

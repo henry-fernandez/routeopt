@@ -31,7 +31,7 @@ int main() {
     // Simetría de la comparación.
     COMPROBAR(casiIguales(1.0 + 1e-10, 1.0) == casiIguales(1.0, 1.0 + 1e-10));
 
-    // Un grafo vacío no tiene vértices, y los textos del modelo coinciden con los del contrato JSON.
+    // Un grafo vacío no tiene vértices, y los textos del modelo coinciden con los del formato JSON.
     routeopt::Grafo grafo;
     COMPROBAR(grafo.numVertices() == 0);
     COMPROBAR(grafo.numClientes() == 0);

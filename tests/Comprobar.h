@@ -11,7 +11,7 @@
 
 namespace prueba {
 
-// Contadores compartidos. "inline" (C++17) permite definir una variable en una cabecera.
+// Contadores compartidos. inline: variables definidas en la cabecera.
 inline int fallos = 0;
 inline int comprobaciones = 0;
 

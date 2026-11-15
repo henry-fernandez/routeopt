@@ -31,13 +31,11 @@ SolucionAlgoritmo resolverHeldKarp(const Grafo& grafo) {
     const std::size_t todos = numMascaras - 1;  // Los n bits encendidos: todos los clientes visitados.
     constexpr double kInfinito = std::numeric_limits<double>::infinity();
 
-    // bit(j) es una función local (lambda): devuelve la máscara que contiene solo al cliente j. Se usa
-    // std::size_t{1} y no 1, porque un 1 de tipo int se desborda al desplazarlo 31 posiciones o más.
+    // bit(j): máscara con solo el cliente j. size_t{1} y no 1, porque un int se desborda desde el bit 31.
     const auto bit = [](std::size_t j) { return std::size_t{1} << j; };
 
     // Tablas planas de numMascaras x n: el estado (S, j) está en la posición S * n + j. Un solo bloque
-    // ocupa menos memoria que un vector por cada máscara. pos() calcula esa posición; [n] le da acceso
-    // al valor de n.
+    // ocupa menos memoria que un vector por cada máscara. pos() calcula esa posición (la lambda captura n).
     std::vector<double> costo(numMascaras * n, kInfinito);
     // int8_t (1 byte) y no int (4 bytes): con 20 clientes ahorra unos 60 MB. -1 significa "sin predecesor".
     std::vector<std::int8_t> predecesor(numMascaras * n, -1);

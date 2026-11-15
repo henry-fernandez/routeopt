@@ -12,7 +12,7 @@
 namespace routeopt {
 
 // json para leer (el orden de los campos no importa) y ordered_json para escribir (los campos
-// quedan en el orden del contrato).
+// quedan en el orden del formato).
 using nlohmann::json;
 using nlohmann::ordered_json;
 
@@ -54,7 +54,7 @@ bool leerTextoObligatorio(const json& objeto, const std::string& campo, const st
     return true;
 }
 
-// Devuelve las coordenadas, o std::nullopt ("sin valor") si tienen errores.
+// Devuelve las coordenadas, o nullopt si tienen errores.
 std::optional<Coordenadas> leerCoordenadas(const json& valor, const std::string& contexto,
                                            std::vector<std::string>& errores) {
     if (!valor.is_object()) {
@@ -127,7 +127,7 @@ std::vector<std::vector<double>> leerMatriz(const json& valor, std::vector<std::
 
 }  // namespace
 
-// what() recibe el texto con todos los errores; std::move traslada la lista sin copiarla.
+// what() devuelve todos los errores juntos; move evita copiar la lista.
 ErrorInstancia::ErrorInstancia(std::vector<std::string> errores)
     : std::runtime_error(unirErrores(errores)), errores_(std::move(errores)) {}
 

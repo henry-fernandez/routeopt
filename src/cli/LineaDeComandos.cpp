@@ -36,8 +36,7 @@ const char* const kUso =
 constexpr std::uint64_t kRepeticionesPorDefecto = 5;
 
 // Error de argumentos: se informa junto con el modo de uso y devuelve el código 2. Es un tipo propio
-// para distinguirlo de los demás errores en el catch; "using" hereda los constructores de
-// std::runtime_error.
+// para distinguirlo de los demás errores en el catch. using: hereda los constructores de runtime_error.
 class ErrorUso : public std::runtime_error {
 public:
     using std::runtime_error::runtime_error;
@@ -122,7 +121,7 @@ std::uint64_t leerEntero(const std::string& texto, const std::string& opcion, st
 
     std::uint64_t valor = 0;
     try {
-        // stoull convierte el texto en un entero de 64 bits sin signo; lanza out_of_range si no cabe.
+        // stoull: texto a entero de 64 bits; out_of_range si no cabe.
         valor = std::stoull(texto);
     } catch (const std::out_of_range&) {
         throw ErrorUso("El valor de " + opcion + " es demasiado grande: '" + texto + "'");

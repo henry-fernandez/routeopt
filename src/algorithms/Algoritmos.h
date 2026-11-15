@@ -19,8 +19,8 @@ namespace routeopt {
 constexpr std::size_t kMaxClientesBacktracking = 12;
 constexpr std::size_t kMaxClientesHeldKarp = 20;
 
-// Los cuatro algoritmos, en el orden en que se ejecutan y se muestran. "inline" (C++17) permite
-// definir la lista en esta cabecera: todos los archivos que la incluyen comparten la misma.
+// Los cuatro algoritmos, en el orden en que se ejecutan y se muestran. inline: una sola lista
+// compartida aunque esté en la cabecera.
 inline const std::vector<Algoritmo> kTodosLosAlgoritmos{Algoritmo::Backtracking, Algoritmo::HeldKarp,
                                                         Algoritmo::PrimDfs, Algoritmo::NearestNeighbor};
 

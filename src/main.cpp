@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#ifdef _WIN32  // Solo se compila en Windows: el compilador define _WIN32.
+#ifdef _WIN32  // Solo en Windows.
 // Versión reducida de windows.h y sin las macros min/max (libstdc++ de MinGW ya define NOMINMAX).
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN

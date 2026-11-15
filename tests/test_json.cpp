@@ -1,4 +1,4 @@
-// Pruebas del contrato JSON: carga de instancias, reglas de coherencia, errores, ida y vuelta
+// Pruebas del formato JSON: carga de instancias, reglas de coherencia, errores, ida y vuelta
 // (guardar y volver a cargar) y formato de salida de los resultados.
 
 #include <cmath>

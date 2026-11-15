@@ -1,7 +1,7 @@
 #pragma once
 
-// Contrato de salida JSON de los resultados (ver docs/IMPLEMENTACION.md, sección 9).
-// Se usa ordered_json para conservar el orden de los campos del contrato.
+// Formato de salida JSON de los resultados (ver docs/IMPLEMENTACION.md, sección 9).
+// Se usa ordered_json para conservar el orden de los campos del formato.
 
 #include <string>
 #include <vector>
