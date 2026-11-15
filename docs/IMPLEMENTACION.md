@@ -1,4 +1,4 @@
-# RouteOpt — Especificación de implementación
+# Especificación de implementación de RouteOpt
 
 ## 1. Propósito y alcance
 
@@ -15,11 +15,11 @@ Condiciones del modelo:
 
 Notación: `n` es el número de clientes. El grafo tiene `V = n + 1` vértices.
 
-### Prioridad del Avance 2
+### Alcance del Avance 2
 
-Implementar un prototipo algorítmico funcional en C++ que incluya carga y validación de instancias, cuatro algoritmos, métricas y pruebas piloto reproducibles.
+El Avance 2 es un prototipo algorítmico en C++: carga y validación de instancias, los cuatro algoritmos, métricas y pruebas piloto reproducibles.
 
-La interfaz web, la API HTTP y la integración geográfica corresponden a una versión posterior. Los contratos de este documento se diseñan para reutilizarse en esa versión sin cambios.
+La interfaz web, la API HTTP y la integración geográfica corresponden a la etapa final, que reutilizará los formatos de entrada y salida descritos aquí.
 
 ## 2. Tecnologías y arquitectura
 
@@ -31,7 +31,7 @@ La interfaz web, la API HTTP y la integración geográfica corresponden a una ve
 - Entrada y salida estructurada: JSON mediante nlohmann/json.
 - Arquitectura: monolito modular.
 
-nlohmann/json se incorpora como un único archivo de cabecera copiado en `external/` (versión 3.12.0). El proyecto debe compilar sin acceso a Internet.
+nlohmann/json se incorpora como un único archivo de cabecera copiado en `external/` (versión 3.12.0). El proyecto compila sin acceso a Internet.
 
 ### Entorno de referencia
 
@@ -39,9 +39,7 @@ nlohmann/json se incorpora como un único archivo de cabecera copiado en `extern
 - Configuración compartida en `CMakePresets.json`: un único preset `release` que compila en `build/`.
 - Con MinGW el enlace es estático (`-static`): el ejecutable no depende de las DLL de MSYS2 y funciona en computadoras sin el compilador instalado.
 
-No se utiliza una base de datos ni un framework complejo para la aplicación.
-
-Los algoritmos son implementaciones propias e independientes de la interfaz y de servicios externos.
+La aplicación no usa bases de datos ni frameworks. Los algoritmos son implementaciones propias, independientes de la interfaz y de servicios externos.
 
 ## 3. Organización del proyecto
 
@@ -60,11 +58,8 @@ Estructura actual:
 | `data/instancias/piloto/` | Instancias piloto generadas        |
 | `resultados/`      | Resultados de los experimentos            |
 | `external/`        | Cabecera de nlohmann/json                 |
-| `frontend/`        | Interfaz web, en una versión posterior    |
 
 Las estructuras compartidas están en `src/core/Modelo.h`; la del registro de experimento (`RegistroExperimento`), en `src/experiments/Experimento.h`.
-
-No crear archivos o capas adicionales sin una responsabilidad concreta.
 
 ## 4. Modelo de datos
 
@@ -111,7 +106,7 @@ La posición 0 de las ubicaciones corresponde al almacén.
 
 Estados: `Completado`, `NoAplicable`, `LimiteExcedido` y `Error`.
 
-## 5. Contrato de entrada JSON
+## 5. Formato de entrada JSON
 
 | Campo              | Contenido                                           |
 | ------------------ | --------------------------------------------------- |
@@ -158,7 +153,7 @@ Reglas de lectura:
 - Una instancia inválida se rechaza informando todos los errores encontrados, no solo el primero.
 - Al guardar, solo las instancias con coordenadas cartesianas pueden omitir la matriz, porque se recalcula al cargarlas.
 
-JSON es el formato estructurado de importación, intercambio y exportación. CSV queda fuera del alcance del Avance 2.
+Las instancias y los resultados se leen y se guardan solo en JSON.
 
 ## 6. Validaciones
 
@@ -193,11 +188,11 @@ Dos valores `a` y `b` se consideran iguales si:
 
 Se aplica a la comparación de costos y a las comprobaciones de simetría y desigualdad triangular.
 
-## 7. Contratos algorítmicos
+## 7. Algoritmos
 
 Los cuatro algoritmos reciben un grafo validado mediante una referencia constante y devuelven su ruta con sus contadores. El envoltorio común `ejecutarAlgoritmo` convierte esa salida en un `Resultado`: es el único punto que valida el grafo, aplica los límites, mide el tiempo, valida la ruta y calcula su costo.
 
-No utilizan clases base, herencia ni patrones de diseño innecesarios.
+Cada algoritmo es una función independiente, declarada en `src/algorithms/Algoritmos.h`.
 
 | Algoritmo        | Técnica                                         | Tiempo     | Espacio adicional |
 | ---------------- | ----------------------------------------------- | ---------- | ----------------- |
@@ -245,17 +240,17 @@ Si `n` supera el límite, el algoritmo no se ejecuta y devuelve `LimiteExcedido`
 
 La medición del tiempo algorítmico no incluye lectura de archivos, consultas externas ni visualización.
 
-Cuando una métrica no está disponible, se representa como ausente (`null`), no mediante un valor inventado.
+Cuando una métrica no está disponible, se representa como `null`.
 
 El cálculo de desviación identifica explícitamente el tipo de referencia utilizada. No se calcula un porcentaje si la distancia de referencia es cero.
 
 ## 9. Salida y ejecución
 
-### Contrato de salida JSON
+### Formato de salida JSON
 
 Cada resultado contiene los campos de `Resultado` y el identificador de la instancia. La ruta usa posiciones de la lista de ubicaciones. Los campos que no corresponden valen `null`.
 
-Ejemplo real de Held-Karp con la instancia de la sección 5 (costo redondeado; el tiempo varía entre corridas):
+Ejemplo de Held-Karp con la instancia de la sección 5 (costo redondeado; el tiempo varía entre corridas):
 
 ```json
 {
@@ -297,12 +292,12 @@ routeopt generar --clientes N --semilla S --salida instancia.json
 routeopt ayuda
 ```
 
-Reglas comunes: cada opción se indica una sola vez; las opciones que el modo no admite y los argumentos de más se rechazan; `--salida` crea las carpetas que falten. Los números solo admiten dígitos (sin signos, decimales ni espacios).
+Reglas comunes: cada opción se indica una sola vez, y se rechazan las opciones que el modo no admite y los argumentos de más. `--salida` crea las carpetas que falten. Los valores numéricos son enteros sin signo.
 
 #### Modo `resolver`
 
-- `--algoritmo`: `backtracking`, `heldkarp`, `primdfs`, `nearest` o `todos` (por defecto). Se distinguen mayúsculas y minúsculas.
-- `--salida`: guarda la lista de resultados en JSON según el contrato anterior. Sin esta opción solo se muestra la consola.
+- `--algoritmo`: `backtracking`, `heldkarp`, `primdfs`, `nearest` o `todos` (por defecto), en minúsculas.
+- `--salida`: guarda la lista de resultados en JSON con el formato anterior. Sin esta opción solo se muestra la consola.
 
 En consola se muestran:
 
@@ -367,13 +362,13 @@ En Windows la consola se cambia a UTF-8 mientras se ejecuta el programa, para mo
 
 ## 10. Pruebas y experimentos
 
-Las pruebas son ejecutables propios, sin frameworks externos, registrados en CTest. Las comprobaciones usan la mini herramienta `tests/Comprobar.h`: cada fallo indica archivo y línea, y la prueba termina con código distinto de 0. Los archivos temporales que generan quedan dentro de `build/`.
+Las pruebas son ejecutables propios, sin frameworks externos, registrados en CTest. Las comprobaciones usan las macros de `tests/Comprobar.h`: cada fallo indica archivo y línea, y la prueba termina con código distinto de 0. Los archivos temporales que generan quedan dentro de `build/`.
 
 | Prueba | Qué comprueba |
 | ------ | ------------- |
 | `test_numerico` | Tolerancia numérica, textos del modelo y disponibilidad de nlohmann/json. |
 | `test_validacion` | Matriz euclidiana, simetría, desigualdad triangular, validación de grafos, instancias y rutas, y función de costo. |
-| `test_json` | Contrato de entrada (modalidades, coherencia, errores), ida y vuelta de instancias y formato de salida. |
+| `test_json` | Formato de entrada (modalidades, coherencia, errores), ida y vuelta de instancias y formato de salida. |
 | `test_exactos` | Backtracking y Held-Karp contra una fuerza bruta (hasta 8 clientes) y entre sí (hasta 10 clientes con matrices simétricas y asimétricas, y 12 con simétricas); límites, métricas, empates y determinismo. |
 | `test_aproximados` | Prim + DFS (aplicabilidad, garantía de factor 2, mensaje sin garantía) y Nearest Neighbor (matrices asimétricas, desempates); operaciones `n(n + 1) / 2`. |
 | `test_experimentos` | Generador (reproducibilidad y valores fijos de la semilla 1), carga de carpetas, mediana, referencias, desviaciones y JSON del experimento. |
@@ -410,42 +405,29 @@ El experimento ejecuta los cuatro algoritmos en todas las instancias y los lími
 
 Los resultados de la corrida piloto están en `resultados/piloto.json` (96 registros: 24 instancias por 4 algoritmos). Al repetir la corrida solo cambian los tiempos. Las comparaciones oficiales usan compilación Release en el entorno de referencia (sección 2).
 
-## 11. Interfaz y API HTTP — Versión posterior
+## 11. Interfaz y API HTTP (etapa final)
 
-La aplicación final tendrá un frontend HTML, CSS y JavaScript comunicado con un servidor HTTP local desarrollado en C++.
+En la etapa final, una interfaz web (HTML, CSS y JavaScript) se comunicará con un servidor HTTP local en C++, que escuchará en `127.0.0.1` y entregará también los archivos de la interfaz.
 
-Se utilizará una API HTTP/JSON pequeña con convenciones REST:
+La API tendrá dos rutas:
 
-- `POST /api/ejecuciones`: ejecutar uno o varios algoritmos.
-- `GET /api/health`: verificación opcional del servidor.
-- Solicitudes independientes, sin sesiones obligatorias.
-- Respuestas JSON consistentes con el contrato de salida.
-- Métodos HTTP y códigos de estado apropiados.
+- `POST /api/ejecuciones`: ejecuta uno o varios algoritmos y responde con los resultados en el formato de la sección 9.
+- `GET /api/health` (opcional): indica si el servidor está activo.
 
-El servidor servirá también los archivos del frontend, evitando un segundo servidor y configuraciones CORS innecesarias.
+Cada solicitud es independiente; no hay sesiones. Para el servidor se evaluará la biblioteca cpp-httplib.
 
-La biblioteca HTTP definitiva se seleccionará durante esa etapa. cpp-httplib es el candidato inicial.
+## 12. Integración geográfica (etapa final)
 
-El servidor escuchará localmente en `127.0.0.1`.
+Se contempla usar Google Maps Platform para elegir las ubicaciones, obtener distancias viales y mostrar las rutas en un mapa. El orden de visita lo seguirán calculando los algoritmos en C++: las distancias viales, que pueden ser asimétricas, se cargarán como una matriz importada (sección 5), sin modificar los algoritmos.
 
-## 12. Integración geográfica — Versión posterior
+El sistema seguirá funcionando sin Internet con las instancias generadas.
 
-Google Maps Platform se contempla para seleccionar ubicaciones, obtener distancias viales y visualizar rutas.
+## 13. Estado del Avance 2
 
-La optimización del orden de visitas será realizada exclusivamente por los algoritmos C++.
+La tabla indica dónde se encuentra cada criterio de la rúbrica en el código, los datos y las pruebas.
 
-Las distancias viales se incorporarán como matriz importada, posiblemente asimétrica, sin modificar los algoritmos.
-
-El sistema deberá funcionar con instancias simuladas sin depender de Internet.
-
-## 13. Criterios para cerrar etapas y estado del Avance 2
-
-Cada módulo debe compilar, tener responsabilidades claras y contar con pruebas relevantes antes de considerarse completado.
-
-Evidencias reproducibles del Avance 2, por criterio de la rúbrica:
-
-| Criterio | Evidencia |
-| -------- | --------- |
+| Criterio de la rúbrica | Dónde se encuentra |
+| ---------------------- | ------------------ |
 | 1. Carga de nodos y matrices de distancia | `src/io/JsonInstancia.*`, `data/instancias/`, `test_json` |
 | 2. Construcción y validación del grafo | `src/core/Grafo.*`, `src/core/Validacion.*`, `test_validacion` |
 | 3. Backtracking y Held-Karp | `src/algorithms/Backtracking.cpp`, `HeldKarp.cpp`, `test_exactos` |
@@ -453,10 +435,7 @@ Evidencias reproducibles del Avance 2, por criterio de la rúbrica:
 | 5. Métricas y función de costo | `src/algorithms/Ejecucion.cpp`, `calcularCostoRuta` en `src/core/Validacion.cpp` |
 | 6. Pilotos y resultados preliminares | `src/experiments/`, `data/instancias/piloto/` (24 instancias), `resultados/piloto.json`, `test_experimentos` |
 
-Pendiente para la etapa final:
+Quedan para la etapa final:
 
-- Recomendación de algoritmo según el tamaño de la instancia (RF11).
-- Escenarios grandes: la comprobación O(V³) de la desigualdad triangular limita a Prim + DFS (unos 2 s con 1000 clientes en el entorno de referencia, aunque el algoritmo tarda milisegundos).
-- Exportación CSV, si resulta útil para las gráficas.
-
-Las decisiones pendientes se resolverán cuando resulten necesarias y se actualizará este documento únicamente si afectan al diseño o los contratos establecidos.
+- La recomendación de un algoritmo según el tamaño de la instancia (RF11).
+- Las pruebas con instancias grandes. Con 1000 clientes, Prim + DFS tarda unos 2 s, casi todo en comprobar la desigualdad triangular, que es O(V³); el algoritmo en sí tarda milisegundos.

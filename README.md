@@ -199,4 +199,4 @@ El formato de las instancias, la salida JSON y todas las reglas de cada modo est
 
 ## Documentación
 
-Consultar `docs/IMPLEMENTACION.md` para conocer las decisiones técnicas, los contratos de datos y los criterios de implementación.
+Consultar `docs/IMPLEMENTACION.md` para conocer las decisiones técnicas, los formatos de datos y los criterios de implementación.
