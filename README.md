@@ -94,7 +94,7 @@ Cada comando debe mostrar su versión. Si alguno responde que no se reconoce, re
 
 ### 5. Obtener el código
 
-Descomprimir el archivo del proyecto (por ejemplo, `03 Programa.rar`) o clonar el repositorio, y abrir una terminal en la carpeta raíz: la que contiene `CMakeLists.txt`. Todos los comandos que siguen se ejecutan desde ahí.
+Descomprimir `Programa.rar` y abrir una terminal en la carpeta raíz: la que contiene `CMakeLists.txt`. Todos los comandos que siguen se ejecutan desde ahí.
 
 ## Compilación y pruebas
 
@@ -121,7 +121,7 @@ Todo lo generado queda en `build/`, incluido `build\routeopt.exe`. Para compilar
 
 ## Uso
 
-`routeopt` tiene tres modos. Los ejemplos se escriben en PowerShell o en el símbolo del sistema, desde la raíz del proyecto. En Git Bash, en lugar de `build\routeopt` se escribe `./build/routeopt.exe`.
+`routeopt` tiene tres modos. Los ejemplos se escriben en PowerShell o en el símbolo del sistema, desde la raíz del proyecto.
 
 ### Resolver una instancia
 
@@ -164,7 +164,7 @@ La otra instancia incluida, `data\instancias\asimetrica_n4.json`, tiene distanci
 build\routeopt generar --clientes 10 --semilla 4 --salida build\prueba_n10.json
 ```
 
-Crea un almacén y 10 clientes con coordenadas al azar. La misma semilla produce siempre el mismo archivo, y el `id` de la instancia es el nombre del archivo (`prueba_n10`). En este ejemplo se guarda dentro de `build/`, que Git ignora.
+Crea un almacén y 10 clientes con coordenadas al azar. La misma semilla produce siempre el mismo archivo, y el `id` de la instancia es el nombre del archivo (`prueba_n10`). En este ejemplo se guarda dentro de `build/`, la carpeta de compilación.
 
 ### Ejecutar un experimento
 
