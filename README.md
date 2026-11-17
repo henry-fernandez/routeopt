@@ -45,6 +45,7 @@ El motor algorítmico es independiente de la interfaz web y de los servicios geo
 | Ejecutable `routeopt`: modos `resolver`, `experimento` y `generar` | Implementado y probado |
 | Simulaciones piloto y resultados preliminares | 24 instancias en `data/instancias/piloto/`; resultados en `resultados/piloto.json` |
 | Recomendación de algoritmo según el tamaño (etapa final) | Implementado y probado |
+| Distancias en línea recta entre coordenadas geográficas (etapa final) | Implementado y probado |
 
 La interfaz web y la integración geográfica se incorporarán en una versión posterior.
 
@@ -162,7 +163,10 @@ Opciones:
 - `--algoritmo backtracking`, `heldkarp`, `primdfs`, `nearest`, `recomendado` o `todos` (por defecto, todos). `recomendado` ejecuta solo el algoritmo sugerido.
 - `--salida resultados\ejemplo_n3.json` guarda los resultados en JSON.
 
-La otra instancia incluida, `data\instancias\asimetrica_n4.json`, tiene distancias asimétricas (ir de A a B no cuesta lo mismo que volver): ahí Prim + DFS responde `NoAplicable`, porque necesita distancias simétricas.
+Otras instancias incluidas:
+
+- `data\instancias\asimetrica_n4.json` tiene distancias asimétricas (ir de A a B no cuesta lo mismo que volver): ahí Prim + DFS responde `NoAplicable`, porque necesita distancias simétricas.
+- `data\instancias\reales\ejemplo_lima_n5.json` usa coordenadas geográficas reales (longitud y latitud): las distancias se calculan en línea recta sobre la superficie terrestre, en metros.
 
 ### Generar una instancia
 

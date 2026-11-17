@@ -56,6 +56,7 @@ Estructura actual:
 | `tests/`           | Pruebas reproducibles                     |
 | `data/instancias/` | Instancias de referencia                  |
 | `data/instancias/piloto/` | Instancias piloto generadas        |
+| `data/instancias/reales/` | Instancias con coordenadas geográficas reales |
 | `resultados/`      | Resultados de los experimentos            |
 | `external/`        | Cabecera de nlohmann/json                 |
 
@@ -133,16 +134,24 @@ Ejemplo (`data/instancias/ejemplo_n3.json`, sin matriz: las distancias se calcul
 }
 ```
 
-Se admiten dos modalidades:
+Se admiten tres modalidades:
 
 1. **Matriz importada:** la matriz proporcionada se utiliza directamente.
 2. **Coordenadas cartesianas:** si no existe matriz, se calculan distancias euclidianas en `double`, sin redondeo.
+3. **Coordenadas geográficas:** si no existe matriz, se calculan distancias en línea recta sobre la superficie terrestre (ver abajo). Ejemplo: `data/instancias/reales/ejemplo_lima_n5.json`.
+
+Distancias geográficas:
+
+- En las coordenadas, `x` es la longitud e `y` la latitud, en grados decimales.
+- Se usa la fórmula de haversine sobre una esfera de radio 6 371 008,8 m (radio medio de la Tierra).
+- El resultado se expresa en la unidad de la instancia, que debe ser `metros` o `kilometros`.
+- Es la distancia en línea recta, no el recorrido por calles: es simétrica y cumple la desigualdad triangular, así que Prim + DFS se aplica con su garantía. Las distancias viales, si se necesitan, se cargan como matriz importada.
 
 Reglas de coherencia:
 
 - Si `tipoCoordenadas` es `cartesianas` o `geograficas`, todas las ubicaciones deben tener `coordenadas`.
 - Si `tipoCoordenadas` es `ninguna`, la matriz es obligatoria.
-- Las coordenadas geográficas sin matriz no generan distancias; la instancia se rechaza. Las distancias viales corresponden a la integración geográfica posterior.
+- Con coordenadas geográficas y sin matriz, `unidadDistancia` debe ser `metros` o `kilometros`; con `unidades` la instancia se rechaza.
 - Cuando existan matriz y coordenadas, prevalece la matriz.
 - Con `tipoCoordenadas` = `ninguna`, las coordenadas presentes se conservan, pero no se usan.
 
@@ -151,7 +160,7 @@ Reglas de lectura:
 - Los campos desconocidos se rechazan, para detectar erratas como `matrizDistancia`.
 - Si una clave aparece repetida en el mismo objeto, prevalece la última, como hace nlohmann/json.
 - Una instancia inválida se rechaza informando todos los errores encontrados, no solo el primero.
-- Al guardar, solo las instancias con coordenadas cartesianas pueden omitir la matriz, porque se recalcula al cargarlas.
+- Al guardar, solo pueden omitir la matriz las instancias cuyas distancias se recalculan al cargarlas: con coordenadas cartesianas, o geográficas en metros o kilómetros.
 
 Las instancias y los resultados se leen y se guardan solo en JSON.
 
@@ -164,6 +173,7 @@ Las instancias y los resultados se leen y se guardan solo en JSON.
 - La matriz debe ser cuadrada y de tamaño `V × V`.
 - La matriz debe ser completa: todas las distancias finitas y no negativas. No se admiten aristas faltantes.
 - La diagonal principal debe contener ceros.
+- Las coordenadas geográficas deben tener la latitud (`y`) en [−90, 90] y la longitud (`x`) en [−180, 180].
 
 Una matriz completa con distancias finitas garantiza la conectividad que pide la guía (RF05): entre cualquier par de ubicaciones existe un camino directo.
 
@@ -380,7 +390,7 @@ Las pruebas son ejecutables propios, sin frameworks externos, registrados en CTe
 | Prueba | Qué comprueba |
 | ------ | ------------- |
 | `test_numerico` | Tolerancia numérica, textos del modelo y disponibilidad de nlohmann/json. |
-| `test_validacion` | Matriz euclidiana, simetría, desigualdad triangular, validación de grafos, instancias y rutas, y función de costo. |
+| `test_validacion` | Matrices euclidiana y geográfica, simetría, desigualdad triangular, validación de grafos, instancias y rutas, y función de costo. |
 | `test_json` | Formato de entrada (modalidades, coherencia, errores), ida y vuelta de instancias y formato de salida. |
 | `test_exactos` | Backtracking y Held-Karp contra una fuerza bruta (hasta 8 clientes) y entre sí (hasta 10 clientes con matrices simétricas y asimétricas, y 12 con simétricas); límites, métricas, empates y determinismo. |
 | `test_aproximados` | Prim + DFS (aplicabilidad, garantía de factor 2, mensaje sin garantía) y Nearest Neighbor (matrices asimétricas, desempates); operaciones `n(n + 1) / 2`. |
@@ -432,7 +442,7 @@ Cada solicitud es independiente; no hay sesiones. Para el servidor se evaluará 
 
 ## 12. Integración geográfica (etapa final)
 
-La integración con Google Maps Platform es obligatoria en la etapa final: se usará para elegir las ubicaciones, obtener distancias viales y mostrar las rutas en un mapa. El orden de visita lo seguirán calculando los algoritmos en C++: las distancias viales, que pueden ser asimétricas, se cargarán como una matriz importada (sección 5), sin modificar los algoritmos.
+La integración con Google Maps Platform es obligatoria en la etapa final: se usará para elegir las ubicaciones y mostrar las rutas en un mapa. Google Maps aporta solo las coordenadas y el mapa: las distancias las calcula el motor en C++ en línea recta (sección 5) y el orden de visita lo deciden los algoritmos. La ruta se dibuja con segmentos rectos entre paradas; no se usan distancias ni trazados por calles.
 
 La interfaz web requiere conexión a Internet, permitida en la entrega final. La línea de comandos sigue funcionando sin conexión con las instancias guardadas.
 
@@ -449,7 +459,7 @@ La tabla indica dónde se encuentra cada criterio de la rúbrica en el código, 
 | 5. Métricas y función de costo | `src/algorithms/Ejecucion.cpp`, `calcularCostoRuta` en `src/core/Validacion.cpp` |
 | 6. Pilotos y resultados preliminares | `src/experiments/`, `data/instancias/piloto/` (24 instancias), `resultados/piloto.json`, `test_experimentos` |
 
-De la etapa final ya está implementada la recomendación de un algoritmo según el tamaño de la instancia (RF11, sección 7). Quedan pendientes:
+De la etapa final ya están implementadas la recomendación de un algoritmo según el tamaño de la instancia (RF11, sección 7) y las distancias en línea recta entre coordenadas geográficas (sección 5). Quedan pendientes:
 
-- La interfaz web, la API HTTP y la integración geográfica (secciones 11 y 12).
+- La interfaz web con Google Maps y la API HTTP (secciones 11 y 12).
 - Las pruebas con instancias grandes. Con 1000 clientes, Prim + DFS tarda unos 2 s, casi todo en comprobar la desigualdad triangular, que es O(V³); el algoritmo en sí tarda milisegundos.

@@ -97,6 +97,14 @@ std::vector<std::string> validarInstancia(const Instancia& instancia) {
         }
         if (u.coordenadas && (!std::isfinite(u.coordenadas->x) || !std::isfinite(u.coordenadas->y))) {
             errores.push_back(referencia + " tiene coordenadas no finitas");
+        } else if (u.coordenadas && instancia.tipoCoordenadas == TipoCoordenadas::Geograficas) {
+            // En coordenadas geográficas, x es la longitud e y la latitud, en grados.
+            if (u.coordenadas->y < -90.0 || u.coordenadas->y > 90.0) {
+                errores.push_back(referencia + " tiene una latitud (y) fuera de [-90, 90]");
+            }
+            if (u.coordenadas->x < -180.0 || u.coordenadas->x > 180.0) {
+                errores.push_back(referencia + " tiene una longitud (x) fuera de [-180, 180]");
+            }
         }
     }
 

@@ -1,4 +1,5 @@
-// Pruebas del núcleo: matriz euclidiana, propiedades del grafo, validaciones y costo de rutas.
+// Pruebas del núcleo: matrices euclidiana y geográfica, propiedades del grafo, validaciones y costo
+// de rutas.
 
 #include <cmath>
 #include <limits>
@@ -95,6 +96,72 @@ void probarMatrizEuclidiana() {
         lanzo = true;
     }
     COMPROBAR(lanzo);
+}
+
+// true si construirMatrizGeografica() rechaza los datos con std::invalid_argument.
+bool matrizGeograficaRechazada(const std::vector<Ubicacion>& ubicaciones, const std::string& unidad) {
+    try {
+        construirMatrizGeografica(ubicaciones, unidad);
+    } catch (const std::invalid_argument&) {
+        return true;
+    }
+    return false;
+}
+
+void probarMatrizGeografica() {
+    const double pi = std::acos(-1.0);
+
+    // Casos con resultado exacto conocido. En las coordenadas, x es la longitud e y la latitud.
+    const std::vector<Ubicacion> referencia{
+        {"O", "Ecuador y meridiano 0", Coordenadas{0.0, 0.0}},
+        {"N", "Un grado al norte", Coordenadas{0.0, 1.0}},
+        {"E", "Un grado al este", Coordenadas{1.0, 0.0}},
+        {"P", "Polo norte", Coordenadas{0.0, 90.0}},
+        {"A", "Punto opuesto a O", Coordenadas{180.0, 0.0}},
+    };
+    const auto metros = construirMatrizGeografica(referencia, "metros");
+    const double unGrado = kRadioTierraMetros * pi / 180.0;  // Unos 111.2 km.
+    COMPROBAR(std::fabs(unGrado - 111195.08) < 0.01);
+    COMPROBAR_CERCANO(metros[0][1], unGrado);
+    COMPROBAR_CERCANO(metros[0][2], unGrado);
+    COMPROBAR_CERCANO(metros[0][3], kRadioTierraMetros * pi / 2.0);  // Un cuarto de vuelta.
+    COMPROBAR_CERCANO(metros[0][4], kRadioTierraMetros * pi);        // Media vuelta.
+    for (std::size_t i = 0; i < metros.size(); ++i) {
+        COMPROBAR(metros[i][i] == 0.0);
+        for (std::size_t j = 0; j < metros.size(); ++j) {
+            COMPROBAR(metros[i][j] == metros[j][i]);
+        }
+    }
+
+    // La misma matriz en kilómetros.
+    const auto kilometros = construirMatrizGeografica(referencia, "kilometros");
+    COMPROBAR_CERCANO(kilometros[0][1], unGrado / 1000.0);
+
+    // Cerca del polo un grado de longitud mide mucho menos que en el ecuador.
+    const auto polar = construirMatrizGeografica(
+        {{"A", "A", Coordenadas{0.0, 89.0}}, {"B", "B", Coordenadas{1.0, 89.0}}}, "metros");
+    COMPROBAR(polar[0][1] < unGrado / 50.0);
+
+    // Caso real: del centro de Lima a Miraflores hay unos 8.4 km en línea recta (por calles, unos 10 km).
+    const std::vector<Ubicacion> lima{
+        {"ALM", "Centro de Lima", Coordenadas{-77.0428, -12.0464}},
+        {"C1", "Miraflores", Coordenadas{-77.0297, -12.1211}},
+        {"C2", "San Borja", Coordenadas{-77.0010, -12.0865}},
+        {"C3", "Pueblo Libre", Coordenadas{-77.0630, -12.0760}},
+    };
+    Grafo grafo;
+    grafo.distancias = construirMatrizGeografica(lima, "metros");
+    COMPROBAR(grafo.distancias[0][1] > 8400.0 && grafo.distancias[0][1] < 8450.0);
+    COMPROBAR(validarGrafo(grafo).empty());
+    COMPROBAR(esSimetrica(grafo));
+    COMPROBAR(cumpleDesigualdadTriangular(grafo));  // La distancia sobre una esfera es una métrica.
+
+    // Solo metros o kilómetros, y todas las ubicaciones con coordenadas.
+    COMPROBAR(matrizGeograficaRechazada(lima, "unidades"));
+    COMPROBAR(matrizGeograficaRechazada(lima, ""));
+    std::vector<Ubicacion> sinCoordenadas = lima;
+    sinCoordenadas[1].coordenadas.reset();
+    COMPROBAR(matrizGeograficaRechazada(sinCoordenadas, "metros"));
 }
 
 void probarPropiedadesDelGrafo() {
@@ -222,6 +289,25 @@ void probarValidarInstancia() {
     Instancia matrizInvalida = instanciaEjemploN3();
     matrizInvalida.grafo.distancias[2][1] = -1.0;
     COMPROBAR(contieneTexto(validarInstancia(matrizInvalida), "[2][1] es negativa"));
+
+    // Coordenadas geográficas: latitud (y) en [-90, 90] y longitud (x) en [-180, 180].
+    Instancia geografica = instanciaEjemploN3();
+    geografica.tipoCoordenadas = TipoCoordenadas::Geograficas;
+    geografica.unidadDistancia = "metros";
+    geografica.ubicaciones[1].coordenadas = Coordenadas{-180.0, 90.0};  // Los extremos son válidos.
+    geografica.ubicaciones[2].coordenadas = Coordenadas{180.0, -90.0};
+    COMPROBAR(validarInstancia(geografica).empty());
+
+    geografica.ubicaciones[1].coordenadas = Coordenadas{-77.04, -90.5};
+    geografica.ubicaciones[2].coordenadas = Coordenadas{180.5, -12.05};
+    const auto erroresGeograficos = validarInstancia(geografica);
+    COMPROBAR(contieneTexto(erroresGeograficos, "posición 1 tiene una latitud (y) fuera de [-90, 90]"));
+    COMPROBAR(contieneTexto(erroresGeograficos, "posición 2 tiene una longitud (x) fuera de [-180, 180]"));
+    COMPROBAR(erroresGeograficos.size() == 2);
+
+    // Esos mismos valores son válidos como coordenadas cartesianas.
+    geografica.tipoCoordenadas = TipoCoordenadas::Cartesianas;
+    COMPROBAR(validarInstancia(geografica).empty());
 }
 
 void probarValidarRuta() {
@@ -272,6 +358,7 @@ void probarCostoRuta() {
 int main() {
     probarTolerancia();
     probarMatrizEuclidiana();
+    probarMatrizGeografica();
     probarPropiedadesDelGrafo();
     probarValidarGrafo();
     probarValidarInstancia();

@@ -1,0 +1,13 @@
+{
+  "id": "ejemplo_lima_n5",
+  "unidadDistancia": "metros",
+  "tipoCoordenadas": "geograficas",
+  "ubicaciones": [
+    { "id": "ALM", "nombre": "Almacén Cercado de Lima", "coordenadas": { "x": -77.0428, "y": -12.0464 } },
+    { "id": "C1", "nombre": "Cliente Miraflores", "coordenadas": { "x": -77.0297, "y": -12.1211 } },
+    { "id": "C2", "nombre": "Cliente San Isidro", "coordenadas": { "x": -77.0365, "y": -12.0975 } },
+    { "id": "C3", "nombre": "Cliente Barranco", "coordenadas": { "x": -77.0214, "y": -12.1492 } },
+    { "id": "C4", "nombre": "Cliente San Borja", "coordenadas": { "x": -77.0010, "y": -12.0865 } },
+    { "id": "C5", "nombre": "Cliente Pueblo Libre", "coordenadas": { "x": -77.0630, "y": -12.0760 } }
+  ]
+}
