@@ -2,42 +2,33 @@
 
 ## 1. Propósito y alcance
 
-RouteOpt resuelve una variante del Problema del Viajante (TSP) para la distribución de pedidos desde un único almacén.
+RouteOpt resuelve una variante del Problema del Viajante (TSP) para la distribución de pedidos desde un único almacén:
 
-Condiciones del modelo:
-
-- Un almacén y un solo vehículo.
-- El almacén corresponde al vértice 0.
-- Cada cliente se visita exactamente una vez.
-- El recorrido comienza y termina en el almacén.
-- La función objetivo minimiza la distancia total.
-- No se consideran capacidad vehicular ni ventanas de tiempo.
+- un almacén, que es el vértice 0, y un solo vehículo;
+- cada cliente se visita exactamente una vez;
+- el recorrido comienza y termina en el almacén;
+- la función objetivo minimiza la distancia total;
+- no se consideran capacidad vehicular ni ventanas de tiempo.
 
 Notación: `n` es el número de clientes. El grafo tiene `V = n + 1` vértices.
 
-### Alcance del Avance 2
-
-El Avance 2 es un prototipo algorítmico en C++: carga y validación de instancias, los cuatro algoritmos, métricas y pruebas piloto reproducibles.
-
-La interfaz web, la API HTTP y la integración geográfica se agregaron en la etapa final (secciones 11 y 12), que reutiliza los formatos de entrada y salida descritos aquí. El estado de cada etapa está en la sección 13.
+El Avance 2 fue un prototipo algorítmico en C++: carga y validación de instancias, los cuatro algoritmos, métricas y pruebas piloto reproducibles. La etapa final agregó la interfaz web, la API HTTP y la integración geográfica (secciones 11 y 12), y reutiliza los formatos de entrada y salida descritos aquí. La sección 13 indica dónde se cumple cada criterio de las dos etapas.
 
 ## 2. Tecnologías y arquitectura
 
-- Lenguaje: C++17.
-- Biblioteca estándar: STL.
-- Construcción: CMake.
-- Pruebas: CTest.
-- Control de versiones: Git.
-- Entrada y salida estructurada: JSON mediante nlohmann/json.
-- Servidor HTTP local: cpp-httplib.
-- Gráficas de la interfaz web: Chart.js.
-- Arquitectura: monolito modular.
+- C++17 con la biblioteca estándar (STL), CMake, CTest y Git.
+- Monolito modular, sin bases de datos ni frameworks. Los algoritmos son implementaciones propias, independientes de la interfaz y de servicios externos.
 
-Las dos bibliotecas de C++ se incorporan como un único archivo de cabecera cada una, copiado en `external/`: nlohmann/json 3.12.0 y cpp-httplib 0.64.0 (licencia MIT). El proyecto compila sin acceso a Internet.
+| Dependencia | Versión | Dónde está | Uso |
+| ----------- | ------- | ---------- | --- |
+| nlohmann/json | 3.12.0 | `external/nlohmann/json.hpp` | Lectura y escritura de JSON |
+| cpp-httplib | 0.64.0 | `external/httplib/httplib.h` | Servidor HTTP local; solo en `src/api/Servidor.cpp` y su prueba, `tests/test_servidor.cpp` |
+| Chart.js | 4.5.1 | `web/vendor/chart.umd.min.js` | Gráficas de la página de experimentos (sección 11) |
+| Maps JavaScript API | — | La carga el navegador desde Google | Mapa de la página de rutas (sección 12) |
 
-Chart.js 4.5.1 (licencia MIT) se incorpora del mismo modo: un único archivo en `web/vendor/chart.umd.min.js`, sin gestor de paquetes ni paso de compilación. Solo lo usa la página de experimentos de la interfaz (sección 11) y no requiere Internet.
+Las tres primeras tienen licencia MIT y están copiadas en el repositorio como un único archivo cada una, sin gestor de paquetes ni paso de compilación. Por eso el proyecto compila y la página de experimentos funciona sin acceso a Internet.
 
-cpp-httplib solo se usa en `src/api/Servidor.cpp` y en su prueba, `tests/test_servidor.cpp`. Su proyecto no prueba oficialmente MinGW; aquí se verificó que compila sin avisos y funciona con el enlace estático del entorno de referencia. Su cabecera es grande y agrega unos 20 s a la compilación de cada uno de esos dos archivos.
+El proyecto de cpp-httplib no prueba oficialmente MinGW; aquí se verificó que compila sin avisos y funciona con el enlace estático del entorno de referencia. Su cabecera es grande y agrega unos 20 s a la compilación de cada uno de los dos archivos que la usan.
 
 ### Entorno de referencia
 
@@ -45,16 +36,12 @@ cpp-httplib solo se usa en `src/api/Servidor.cpp` y en su prueba, `tests/test_se
 - Configuración compartida en `CMakePresets.json`: un único preset `release` que compila en `build/`.
 - Con MinGW el enlace es estático (`-static`): el ejecutable no depende de las DLL de MSYS2 y funciona en computadoras sin el compilador instalado.
 
-La aplicación no usa bases de datos ni frameworks. Los algoritmos son implementaciones propias, independientes de la interfaz y de servicios externos.
-
 ## 3. Organización del proyecto
-
-Estructura actual:
 
 | Ruta               | Responsabilidad                           |
 | ------------------ | ----------------------------------------- |
 | `src/core/`        | Modelo de datos, grafo y validaciones     |
-| `src/algorithms/`  | Implementaciones de los cuatro algoritmos |
+| `src/algorithms/`  | Los cuatro algoritmos, su ejecución común y la recomendación |
 | `src/io/`          | Lectura y escritura de JSON               |
 | `src/experiments/` | Generación de instancias y mediciones     |
 | `src/api/`         | API HTTP (`Api`) y servidor local sobre cpp-httplib (`Servidor`) |
@@ -62,10 +49,7 @@ Estructura actual:
 | `src/main.cpp`     | Punto de entrada: solo llama a `src/cli/` |
 | `web/`             | Archivos de la interfaz web que entrega el servidor; `web/vendor/` contiene Chart.js |
 | `tests/`           | Pruebas reproducibles                     |
-| `data/instancias/` | Instancias de referencia                  |
-| `data/instancias/piloto/` | Instancias piloto generadas        |
-| `data/instancias/final/` | Instancias generadas del experimento final |
-| `data/instancias/reales/` | Instancias con coordenadas geográficas reales |
+| `data/instancias/` | Instancias de referencia; en subcarpetas, las del piloto (`piloto/`), las del experimento final (`final/`) y las de coordenadas geográficas reales (`reales/`) |
 | `resultados/`      | Resultados de los experimentos            |
 | `external/`        | Cabeceras de nlohmann/json y cpp-httplib  |
 
@@ -73,46 +57,13 @@ Las estructuras compartidas están en `src/core/Modelo.h`; la del registro de ex
 
 ## 4. Modelo de datos
 
-### Ubicacion
-
-- `id`: identificador único, `string`, obligatorio.
-- `nombre`: nombre descriptivo, `string`, obligatorio.
-- `coordenadas`: posición `{x, y}` con valores `double`; opcional según `tipoCoordenadas`.
-
-Las coordenadas pueden ser cartesianas o geográficas. Para estas últimas, `x` representa longitud e `y` latitud.
-
-### Grafo
-
-- `distancias`: matriz `vector<vector<double>>` de tamaño `V × V`.
-
-La matriz es la representación principal del grafo. Es completa y puede ser simétrica o asimétrica.
-
-### Instancia
-
-- `id`: identificador de la instancia.
-- `ubicaciones`: lista de ubicaciones.
-- `grafo`: matriz de distancias.
-- `unidadDistancia`: unidad utilizada.
-- `tipoCoordenadas`: cartesianas, geográficas o ninguna.
-- `semilla`: opcional; semilla con la que se generó la instancia.
-
-La posición 0 de las ubicaciones corresponde al almacén.
-
-### Metricas
-
-- `tiempoMs`: tiempo de procesamiento algorítmico.
-- `memoriaBytes`: estimación de la memoria de las estructuras principales del algoritmo.
-- `operaciones`: consultas a la matriz de distancias.
-- `estadosProcesados`: estados explorados; ausente cuando no corresponde.
-
-### Resultado
-
-- `algoritmo`: método ejecutado.
-- `estado`: situación de la ejecución.
-- `ruta`: secuencia de posiciones de ubicaciones.
-- `costoTotal`: distancia total, si existe una ruta válida.
-- `metricas`: mediciones de ejecución.
-- `mensaje`: explicación de errores, restricciones o garantías.
+| Estructura | Campos |
+| ---------- | ------ |
+| `Ubicacion` | `id`, identificador único, y `nombre`, descriptivo: ambos `string` y obligatorios. `coordenadas`: posición `{x, y}` en `double`, opcional según `tipoCoordenadas`; en coordenadas geográficas, `x` es la longitud e `y` la latitud. |
+| `Grafo` | `distancias`: matriz `vector<vector<double>>` de `V × V`. Es la representación principal del grafo: completa, simétrica o asimétrica. |
+| `Instancia` | `id`, `ubicaciones` (el almacén en la posición 0), `grafo`, `unidadDistancia`, `tipoCoordenadas` (cartesianas, geográficas o ninguna) y `semilla`, opcional: la semilla con la que se generó. |
+| `Metricas` | `tiempoMs`, `memoriaBytes`, `operaciones` y `estadosProcesados`, este último ausente cuando no corresponde (sección 8). |
+| `Resultado` | `algoritmo`; `estado`; `ruta`, secuencia de posiciones de ubicaciones; `costoTotal`, si existe una ruta válida; `metricas`; y `mensaje`, que explica errores, restricciones o garantías. |
 
 Estados: `Completado`, `NoAplicable`, `LimiteExcedido` y `Error`.
 
@@ -127,7 +78,7 @@ Estados: `Completado`, `NoAplicable`, `LimiteExcedido` y `Error`.
 | `matrizDistancias` | Matriz numérica `V × V`, cuando esté disponible     |
 | `semilla`          | Opcional; semilla usada si la instancia fue generada |
 
-Ejemplo (`data/instancias/ejemplo_n3.json`, sin matriz: las distancias se calculan con las coordenadas). Las instancias generadas incluyen además `semilla` (ver `data/instancias/piloto/`).
+Ejemplo (`data/instancias/ejemplo_n3.json`). No tiene matriz: las distancias se calculan con las coordenadas. Las instancias generadas incluyen además `semilla` (ver `data/instancias/piloto/`).
 
 ```json
 {
@@ -143,35 +94,26 @@ Ejemplo (`data/instancias/ejemplo_n3.json`, sin matriz: las distancias se calcul
 }
 ```
 
-Se admiten tres modalidades:
+Las distancias se obtienen de una de tres formas:
 
-1. **Matriz importada:** la matriz proporcionada se utiliza directamente.
-2. **Coordenadas cartesianas:** si no existe matriz, se calculan distancias euclidianas en `double`, sin redondeo.
-3. **Coordenadas geográficas:** si no existe matriz, se calculan distancias en línea recta sobre la superficie terrestre (ver abajo). Ejemplo: `data/instancias/reales/ejemplo_lima_n5.json`.
+1. **Matriz importada:** si existe matriz, se usa directamente; prevalece sobre las coordenadas.
+2. **Coordenadas cartesianas sin matriz:** distancias euclidianas en `double`, sin redondeo.
+3. **Coordenadas geográficas sin matriz:** distancias en línea recta sobre la superficie terrestre, con la fórmula de haversine sobre una esfera de radio 6 371 008,8 m (radio medio de la Tierra). En las coordenadas, `x` es la longitud e `y` la latitud, en grados decimales. El resultado se expresa en la unidad de la instancia, que debe ser `metros` o `kilometros`: con `unidades` la instancia se rechaza. Ejemplo: `data/instancias/reales/ejemplo_lima_n5.json`.
 
-Distancias geográficas:
-
-- En las coordenadas, `x` es la longitud e `y` la latitud, en grados decimales.
-- Se usa la fórmula de haversine sobre una esfera de radio 6 371 008,8 m (radio medio de la Tierra).
-- El resultado se expresa en la unidad de la instancia, que debe ser `metros` o `kilometros`.
-- Es la distancia en línea recta, no el recorrido por calles: es simétrica y cumple la desigualdad triangular, así que Prim + DFS se aplica con su garantía. Las distancias viales, si se necesitan, se cargan como matriz importada.
+La distancia geográfica no es el recorrido por calles: es simétrica y cumple la desigualdad triangular, así que Prim + DFS se aplica con su garantía. Las distancias viales, si se necesitan, se cargan como matriz importada.
 
 Reglas de coherencia:
 
 - Si `tipoCoordenadas` es `cartesianas` o `geograficas`, todas las ubicaciones deben tener `coordenadas`.
-- Si `tipoCoordenadas` es `ninguna`, la matriz es obligatoria.
-- Con coordenadas geográficas y sin matriz, `unidadDistancia` debe ser `metros` o `kilometros`; con `unidades` la instancia se rechaza.
-- Cuando existan matriz y coordenadas, prevalece la matriz.
-- Con `tipoCoordenadas` = `ninguna`, las coordenadas presentes se conservan, pero no se usan.
+- Si `tipoCoordenadas` es `ninguna`, la matriz es obligatoria; las coordenadas presentes se conservan, pero no se usan.
 
-Reglas de lectura:
+Reglas de lectura y escritura:
 
 - Los campos desconocidos se rechazan, para detectar erratas como `matrizDistancia`.
 - Si una clave aparece repetida en el mismo objeto, prevalece la última, como hace nlohmann/json.
 - Una instancia inválida se rechaza informando todos los errores encontrados, no solo el primero.
 - Al guardar, solo pueden omitir la matriz las instancias cuyas distancias se recalculan al cargarlas: con coordenadas cartesianas, o geográficas en metros o kilómetros.
-
-Las instancias y los resultados se leen y se guardan solo en JSON.
+- Las instancias y los resultados se leen y se guardan solo en JSON.
 
 ## 6. Validaciones
 
@@ -195,7 +137,7 @@ Para `n` clientes, una ruta válida tiene `n + 2` elementos.
 - Debe comenzar y terminar en 0.
 - Debe incluir todos los clientes exactamente una vez.
 - No debe contener índices inexistentes.
-- Su costo se calcula con una función compartida.
+- Su costo se calcula con una única función compartida, `calcularCostoRuta`.
 
 ### Tolerancia numérica
 
@@ -209,9 +151,7 @@ Se aplica a la comparación de costos y a las comprobaciones de simetría y desi
 
 ## 7. Algoritmos
 
-Los cuatro algoritmos reciben un grafo validado mediante una referencia constante y devuelven su ruta con sus contadores. El envoltorio común `ejecutarAlgoritmo` convierte esa salida en un `Resultado`: es el único punto que valida el grafo, aplica los límites, valida la ruta y calcula su costo. El tiempo se mide con un cronómetro que comparte con `medirTiempoMs`, la función que repite solo la medición en los experimentos (sección 8).
-
-Cada algoritmo es una función independiente, declarada en `src/algorithms/Algoritmos.h`.
+Cada algoritmo es una función independiente, declarada en `src/algorithms/Algoritmos.h`. Recibe un grafo validado mediante una referencia constante y devuelve su ruta con sus contadores. El envoltorio común `ejecutarAlgoritmo` convierte esa salida en un `Resultado`: es el único punto que valida el grafo, aplica los límites, valida la ruta y calcula su costo. El tiempo se mide con un cronómetro que comparte con `medirTiempoMs`, la función que repite solo la medición en los experimentos (sección 8).
 
 | Algoritmo        | Técnica                                         | Tiempo     | Espacio adicional |
 | ---------------- | ----------------------------------------------- | ---------- | ----------------- |
@@ -226,15 +166,17 @@ Backtracking y Held-Karp obtienen soluciones óptimas cuando completan su ejecuc
 
 **Held-Karp:** los estados son pares (subconjunto de clientes visitados, último cliente). Reconstruye la ruta a partir de la tabla de predecesores.
 
-**Prim + DFS:** solo se aplica a matrices simétricas; con una matriz asimétrica devuelve `NoAplicable`. Con una matriz simétrica se ejecuta siempre, y `mensaje` indica si se cumple la desigualdad triangular, condición para la garantía de aproximación de factor 2. Ambas comprobaciones (la triangular es O(V³)) se hacen antes de medir el tiempo, porque son propiedades de la instancia y no parte del algoritmo. Prim usa la versión con arreglos, O(V²), adecuada para grafos completos; el DFS en preorden visita los hijos en orden creciente.
+**Prim + DFS:** solo se aplica a matrices simétricas; con una matriz asimétrica devuelve `NoAplicable`. Con una matriz simétrica se ejecuta siempre, y `mensaje` indica si se cumple la desigualdad triangular, condición para la garantía de aproximación de factor 2. Ambas comprobaciones se hacen antes de medir el tiempo, porque son propiedades de la instancia y no parte del algoritmo. La triangular es O(V³) y, en instancias grandes, tarda mucho más que el propio algoritmo (sección 10). Prim usa la versión con arreglos, O(V²), adecuada para grafos completos; el DFS en preorden visita los hijos en orden creciente.
 
 **Nearest Neighbor:** comienza siempre en el almacén y avanza al cliente no visitado más cercano. Funciona con matrices asimétricas, usando la distancia en el sentido del viaje.
 
-Prim + DFS y Nearest Neighbor consultan la matriz exactamente `n(n + 1) / 2` veces y no tienen límite de tamaño. En la práctica, Prim + DFS queda acotado por la comprobación de la desigualdad triangular, que es O(V³).
+Prim + DFS y Nearest Neighbor consultan la matriz exactamente `n(n + 1) / 2` veces y no tienen límite de tamaño.
+
+### Desempates
 
 Los empates se resuelven determinísticamente, priorizando índices menores en cada decisión del algoritmo:
 
-- **Backtracking** prueba los clientes en orden creciente y solo reemplaza la mejor ruta ante una mejora estricta del costo calculado. Si los costos empatan exactamente, devuelve la primera ruta óptima en orden creciente (por ejemplo, `0 1 2 3 0` cuando todas las distancias son iguales). Con distancias decimales, dos rutas de igual costo pueden diferir en el último decimal por redondeo: ocurre con una ruta y su inversa en una matriz simétrica, que suman los mismos tramos en otro orden. Entonces se queda la de menor costo calculado, que no siempre es la primera; por ejemplo, en `final_n0005_s1` devuelve `0 5 3 1 4 2 0` y no su inversa `0 2 4 1 3 5 0`.
+- **Backtracking** prueba los clientes en orden creciente y solo reemplaza la mejor ruta si el costo calculado es estrictamente menor. Ante un empate exacto devuelve la primera ruta óptima en ese orden (por ejemplo, `0 1 2 3 0` cuando todas las distancias son iguales). Con distancias decimales, una ruta y su inversa en una matriz simétrica suman los mismos tramos en otro orden y pueden diferir en el último decimal por redondeo; entonces se queda la de menor costo calculado, que no siempre es la primera. Por ejemplo, en `final_n0005_s1` devuelve `0 5 3 1 4 2 0` y no su inversa `0 2 4 1 3 5 0`.
 - **Held-Karp** elige el menor índice al guardar predecesores y al cerrar el ciclo, pero reconstruye la ruta desde el final hacia atrás: entre rutas óptimas puede devolver otra distinta, a menudo la inversa (por ejemplo, `0 3 2 1 0`).
 
 Ambos devuelven siempre la misma ruta para la misma instancia. La coincidencia entre algoritmos exactos se verifica sobre el costo óptimo, no sobre la ruta.
@@ -266,27 +208,22 @@ La recomendación depende solo del tamaño: no ejecuta ningún algoritmo ni revi
 
 Held-Karp fue más rápido que Backtracking en todos los tamaños; Backtracking se recomienda en instancias pequeñas por su memoria mínima y porque su tiempo es despreciable. En las instancias reales de Lima, Nearest Neighbor no siempre supera a Prim + DFS (sección 10): la regla para instancias grandes es una preferencia general, no una garantía.
 
+Los umbrales de 10 y 20 clientes están repetidos en `web/js/agregacion.js`, que marca los tramos en la página de experimentos: si cambian aquí, hay que cambiarlos también ahí.
+
 ## 8. Instrumentación y comparación
 
-- **Tiempo:** `std::chrono::steady_clock`. En el entorno de referencia mide en pasos de 0.0001 ms, así que los tiempos por debajo de unos 0.01 ms (Prim + DFS y Nearest Neighbor en instancias pequeñas) son poco precisos; para esos casos conviene comparar las operaciones. Los tiempos varían entre corridas y equipos; las demás métricas son deterministas.
+- **Tiempo:** `std::chrono::steady_clock`, solo del algoritmo: no incluye lectura de archivos, consultas externas ni visualización. En el entorno de referencia mide en pasos de 0.0001 ms, así que los tiempos por debajo de unos 0.01 ms (Prim + DFS y Nearest Neighbor en instancias pequeñas) son poco precisos; para esos casos conviene comparar las operaciones. Los tiempos varían entre corridas y equipos; las demás métricas son deterministas.
 - **Repeticiones:** en un experimento, la primera ejecución de cada algoritmo pasa por `ejecutarAlgoritmo`, con todas sus comprobaciones. Las siguientes solo repiten la medición con `medirTiempoMs`, sin volver a validar el grafo ni a comprobar la simetría y la desigualdad triangular, que no cambian entre repeticiones. Con esto la corrida final bajó de 52 s a 26 s en el entorno de referencia, con los mismos resultados.
 - **Memoria:** estimación en bytes de las estructuras principales de cada algoritmo (tablas, rutas, marcas de visitados, árbol). Se excluye la matriz de entrada, común a todos. En Backtracking y en el DFS de Prim no se incluye la pila de llamadas recursivas, cuyo tamaño por llamada depende del compilador. Held-Karp usa una tabla de costos (`double`) y una de predecesores (1 byte) de `2ⁿ · n` posiciones: unos 40 MB con 18 clientes y 180 MB con 20.
 - **Operaciones:** cada consulta a la matriz de distancias realizada por el algoritmo, contada igual en los cuatro. Se excluye el cálculo final del costo con la función compartida.
 - **Estados procesados:** nodos explorados en Backtracking; estados (subconjunto, último cliente) calculados en Held-Karp; ausente en Prim + DFS y Nearest Neighbor.
-- **Costo:** función común aplicada a la ruta.
-- **Desviación:** comparación respecto al óptimo demostrado o a la mejor solución registrada. Se calcula en el modo de experimentación, no en el resultado individual.
-
-La medición del tiempo algorítmico no incluye lectura de archivos, consultas externas ni visualización.
-
-Cuando una métrica no está disponible, se representa como `null`.
-
-El cálculo de desviación identifica explícitamente el tipo de referencia utilizada. No se calcula un porcentaje si la distancia de referencia es cero.
+- **Desviación:** diferencia porcentual con el óptimo demostrado o con la mejor solución registrada, indicando cuál de las dos referencias se usó. Se calcula en el modo `experimento` y en la API, que reutiliza ese cálculo; no en `resolver` (sección 9).
 
 ## 9. Salida y ejecución
 
 ### Formato de salida JSON
 
-Cada resultado contiene los campos de `Resultado` y el identificador de la instancia. La ruta usa posiciones de la lista de ubicaciones. Los campos que no corresponden valen `null`.
+Cada resultado contiene los campos de `Resultado` y el identificador de la instancia. La ruta usa posiciones de la lista de ubicaciones. Los campos y las métricas que no corresponden valen `null`.
 
 Ejemplo de Held-Karp con la instancia de la sección 5 (costo redondeado; el tiempo varía entre corridas):
 
@@ -307,22 +244,13 @@ Ejemplo de Held-Karp con la instancia de la sección 5 (costo redondeado; el tie
 }
 ```
 
-Held-Karp devuelve la ruta en el sentido inverso a la de Backtracking (`0 1 3 2 0`); en una matriz simétrica ambas cuestan lo mismo (sección 7, desempates).
+Backtracking devuelve la ruta inversa, `0 1 3 2 0`; en una matriz simétrica ambas cuestan lo mismo (sección 7, desempates).
 
-Con `NoAplicable`, `LimiteExcedido` o `Error`, `ruta` y `costoTotal` valen `null` y `mensaje` explica el motivo.
-
-`metricas` vale `null` cuando el algoritmo no llegó a ejecutarse (`NoAplicable` o `LimiteExcedido`). Con `Error` después de ejecutarse, por ejemplo por una ruta inválida, las métricas medidas se conservan.
+Con `NoAplicable`, `LimiteExcedido` o `Error`, `ruta` y `costoTotal` valen `null` y `mensaje` explica el motivo. `metricas` vale `null` cuando el algoritmo no llegó a ejecutarse (`NoAplicable` o `LimiteExcedido`). Con `Error` después de ejecutarse, por ejemplo por una ruta inválida, las métricas medidas se conservan.
 
 ### Modos de ejecución
 
 Un único ejecutable `routeopt` con cuatro modos:
-
-- `resolver`: carga una instancia y ejecuta uno o todos los algoritmos.
-- `experimento`: ejecuta las simulaciones piloto y calcula las comparaciones.
-- `generar`: crea una instancia cartesiana a partir de un número de clientes y una semilla.
-- `servidor`: atiende la API HTTP y entrega la interfaz web (sección 11).
-
-`resolver` y `experimento` muestran tablas en consola y exportan resultados en JSON.
 
 ```
 routeopt resolver <instancia.json> [--algoritmo NOMBRE] [--salida resultados.json]
@@ -336,6 +264,8 @@ Reglas comunes: cada opción se indica una sola vez, y se rechazan las opciones 
 
 #### Modo `resolver`
 
+Carga una instancia y ejecuta uno o todos los algoritmos.
+
 - `--algoritmo`: `backtracking`, `heldkarp`, `primdfs`, `nearest`, `recomendado` o `todos` (por defecto), en minúsculas. `recomendado` ejecuta solo el algoritmo sugerido para el tamaño de la instancia (sección 7).
 - `--salida`: guarda la lista de resultados en JSON con el formato anterior. Sin esta opción solo se muestra la consola. La recomendación no se guarda en este archivo.
 
@@ -348,7 +278,7 @@ En consola se muestran:
 
 #### Modo `experimento`
 
-Carga todos los archivos `.json` de la carpeta (sin entrar en subcarpetas), ordenados por nombre de archivo, y ejecuta los cuatro algoritmos sobre cada instancia. Si un archivo no se puede cargar, o si dos archivos tienen el mismo `id`, el experimento se detiene indicando cuáles. Los resultados deben guardarse fuera de esa carpeta: un archivo de resultados dentro de ella no es una instancia e impediría la siguiente corrida.
+Carga todos los archivos `.json` de la carpeta (sin entrar en subcarpetas), ordenados por nombre de archivo, y ejecuta los cuatro algoritmos sobre cada instancia. Si un archivo no se puede cargar, o si dos archivos tienen el mismo `id`, el experimento se detiene indicando cuáles. Por eso los resultados deben guardarse fuera de esa carpeta: un archivo de resultados no es una instancia e impediría la siguiente corrida.
 
 - `--repeticiones`: mediciones de tiempo por algoritmo, al menos 1 (por defecto, 5). Se informa la mediana. Los algoritmos que no se ejecutan (`NoAplicable`, `LimiteExcedido`) no se repiten.
 - `--salida`: guarda los registros en JSON.
@@ -393,24 +323,26 @@ La misma semilla produce siempre el mismo archivo.
 
 #### Modo `servidor`
 
-Inicia el servidor HTTP local descrito en la sección 11 y sigue en ejecución hasta que se interrumpe con Ctrl+C.
+Inicia el servidor HTTP local de la sección 11 y sigue en ejecución hasta que se interrumpe con Ctrl+C.
 
 - `--puerto`: puerto donde escucha, entre 1 y 65535 (por defecto, 8080).
 - `--web`: carpeta con los archivos de la interfaz (por defecto, `web`, relativa a la carpeta desde donde se ejecuta).
 
-En consola muestra la dirección donde escucha y una línea por cada llamada a la API, con el método, la ruta y el código de respuesta. Si la carpeta no existe o el puerto está ocupado, termina con el código 1 sin quedarse escuchando.
+En consola muestra la dirección donde escucha y una línea por cada llamada a la API, con el método, la ruta y el código de respuesta. Si la carpeta no existe o el puerto no se puede abrir, por ejemplo porque está ocupado, termina con el código 1 sin quedarse escuchando.
 
 #### Códigos de salida (todos los modos)
 
 | Código | Significado |
 | ------ | ----------- |
 | 0 | Ejecución correcta. `NoAplicable` y `LimiteExcedido` son respuestas esperadas, no errores. |
-| 1 | Archivo o carpeta ilegible, JSON mal formado, instancia inválida (se listan todos sus errores), fallo al guardar, algún algoritmo con estado `Error`, exactos que no coinciden o puerto del servidor ocupado. |
+| 1 | Archivo o carpeta ilegible, JSON mal formado, instancia inválida (se listan todos sus errores), fallo al guardar, algún algoritmo con estado `Error`, exactos que no coinciden o, en el modo `servidor`, carpeta de la interfaz inexistente o puerto que no se puede abrir. |
 | 2 | Argumentos incorrectos; se muestra además el modo de uso. |
 
 En Windows la consola se cambia a UTF-8 mientras se ejecuta el programa, para mostrar bien las tildes, y se restaura al terminar.
 
 ## 10. Pruebas y experimentos
+
+### Pruebas
 
 Las pruebas son ejecutables propios, sin frameworks externos, registrados en CTest. Las comprobaciones usan las macros de `tests/Comprobar.h`: cada fallo indica archivo y línea, y la prueba termina con código distinto de 0. Los archivos temporales que generan quedan dentro de `build/`.
 
@@ -430,67 +362,55 @@ Las pruebas son ejecutables propios, sin frameworks externos, registrados en CTe
 
 La interfaz web no tiene pruebas automáticas: se verifica a mano en el navegador contra el servidor en ejecución. El servidor y la API que usa sí están cubiertos por `test_servidor` y `test_api`.
 
-### Experimento piloto (Avance 2)
+### Experimentos
 
-Las instancias piloto se generan una vez con una semilla controlada y se guardan como JSON en `data/instancias/piloto/`, junto con su semilla. Los experimentos leen esos archivos, de modo que los resultados no dependen del compilador.
+El experimento piloto (Avance 2) y el final, que agrega instancias grandes y datos reales, siguen el mismo método:
 
-Se generan 3 instancias por tamaño (semillas 1, 2 y 3). Cada algoritmo se ejecuta 5 veces por instancia y se reporta la mediana del tiempo; las demás métricas son deterministas.
+- Las instancias simuladas se generan una vez con `routeopt generar` y una semilla controlada, y se guardan como JSON junto con su semilla. Los experimentos leen esos archivos, de modo que los resultados no dependen del compilador.
+- Se generan 3 instancias por tamaño (semillas 1, 2 y 3).
+- Cada algoritmo se ejecuta 5 veces por instancia y se reporta la mediana del tiempo; las demás métricas son deterministas. Al repetir una corrida solo cambian los tiempos.
+- El experimento ejecuta los cuatro algoritmos en todas las instancias y los límites de la sección 7 deciden cuáles corren: por encima de su límite, un algoritmo queda registrado como `LimiteExcedido`.
+- Las comparaciones oficiales usan compilación Release en el entorno de referencia (sección 2).
 
-Las 24 instancias se generaron con este comando (PowerShell, desde la raíz del proyecto), que las vuelve a producir idénticas:
+| Conjunto | Instancias | Clientes | Resultados |
+| -------- | ---------- | -------- | ---------- |
+| Piloto | 24 en `data/instancias/piloto/` | 5 a 18 | `resultados/piloto.json` (96 registros) |
+| Final | 42 en `data/instancias/final/` | 5 a 1000 | `resultados/final.json` (168 registros) |
+| Reales | 4 en `data/instancias/reales/` | 5, 8, 15 y 30 | `resultados/reales.json` (16 registros) |
 
-```powershell
-foreach ($n in 5, 7, 9, 10, 12, 14, 16, 18) { foreach ($s in 1, 2, 3) {
-    .\build\routeopt generar --clientes $n --semilla $s --salida ("data\instancias\piloto\piloto_n{0:D2}_s{1}.json" -f $n, $s) } }
-```
-
-El número de clientes lleva dos dígitos (`n05`) para que el orden por nombre de archivo coincida con el orden por tamaño.
-
-Corrida piloto (compilación Release):
-
-```
-.\build\routeopt experimento data\instancias\piloto --salida resultados\piloto.json
-```
-
-Tamaños piloto:
-
-| Grupo     | Clientes        | Algoritmos                          |
-| --------- | --------------- | ----------------------------------- |
-| Pequeñas  | 5, 7, 9 y 10    | Los cuatro                          |
-| Medianas  | 12, 14, 16 y 18 | Held-Karp, Prim + DFS y Nearest Neighbor; Backtracking solo con 12 |
-
-El experimento ejecuta los cuatro algoritmos en todas las instancias y los límites de la sección 7 deciden cuáles corren: por encima de su límite, un algoritmo queda registrado como `LimiteExcedido`. Por eso Backtracking también corre con 12 clientes, su límite.
-
-Los resultados de la corrida piloto están en `resultados/piloto.json` (96 registros: 24 instancias por 4 algoritmos). Al repetir la corrida solo cambian los tiempos. Las comparaciones oficiales usan compilación Release en el entorno de referencia (sección 2).
-
-### Experimento final
-
-El experimento final agrega las instancias grandes y los datos reales. Usa el mismo método que el piloto: 3 instancias por tamaño (semillas 1, 2 y 3) y 5 mediciones de tiempo por algoritmo.
+Tamaños de las instancias simuladas:
 
 | Grupo    | Clientes                 | Algoritmos que se ejecutan |
 | -------- | ------------------------ | -------------------------- |
 | Pequeñas | 5, 7, 9 y 10             | Los cuatro |
-| Medianas | 12, 14, 16, 18 y 20      | Held-Karp, Prim + DFS y Nearest Neighbor; Backtracking solo con 12 |
-| Grandes  | 50, 100, 200, 500 y 1000 | Prim + DFS y Nearest Neighbor |
+| Medianas | 12, 14, 16, 18 y 20 (el piloto llega hasta 18) | Held-Karp, Prim + DFS y Nearest Neighbor; Backtracking solo con 12, su límite |
+| Grandes  | 50, 100, 200, 500 y 1000 (solo en el final) | Prim + DFS y Nearest Neighbor |
 
-Las 42 instancias simuladas están en `data/instancias/final/` y se generaron con este comando (PowerShell, desde la raíz del proyecto). El número de clientes lleva cuatro dígitos por el mismo motivo que en el piloto:
+Las instancias se generaron con estos comandos (PowerShell, desde la raíz del proyecto), que las vuelven a producir idénticas. El número de clientes lleva dos dígitos en el piloto (`n05`) y cuatro en el final (`n0005`), para que el orden por nombre de archivo coincida con el orden por tamaño.
 
 ```powershell
+foreach ($n in 5, 7, 9, 10, 12, 14, 16, 18) { foreach ($s in 1, 2, 3) {
+    .\build\routeopt generar --clientes $n --semilla $s --salida ("data\instancias\piloto\piloto_n{0:D2}_s{1}.json" -f $n, $s) } }
+
 foreach ($n in 5, 7, 9, 10, 12, 14, 16, 18, 20, 50, 100, 200, 500, 1000) { foreach ($s in 1, 2, 3) {
     .\build\routeopt generar --clientes $n --semilla $s --salida ("data\instancias\final\final_n{0:D4}_s{1}.json" -f $n, $s) } }
 ```
 
-Las instancias reales están en `data/instancias/reales/`: un centro de distribución en Santa Anita y clientes en distritos de Lima y Callao, con las coordenadas aproximadas del centro de cada distrito y distancias en línea recta (sección 5). `lima_n08`, `lima_n15` y `lima_n30` son anidadas: cada una contiene los clientes de la anterior. `ejemplo_lima_n5` es la instancia de ejemplo de la sección 5.
+Las instancias reales tienen un centro de distribución en Santa Anita y clientes en distritos de Lima y Callao, con las coordenadas aproximadas del centro de cada distrito y distancias en línea recta (sección 5). `lima_n08`, `lima_n15` y `lima_n30` son anidadas: cada una contiene los clientes de la anterior. `ejemplo_lima_n5` es la instancia de ejemplo de la sección 5.
 
 Corridas (compilación Release):
 
 ```
+.\build\routeopt experimento data\instancias\piloto --salida resultados\piloto.json
 .\build\routeopt experimento data\instancias\final --salida resultados\final.json
 .\build\routeopt experimento data\instancias\reales --salida resultados\reales.json
 ```
 
-La primera tarda unos 26 s, sobre todo en Held-Karp con 20 clientes y en la comprobación de la desigualdad triangular con 1000. Los resultados están en `resultados/final.json` (168 registros) y `resultados/reales.json` (16 registros).
+La corrida de `data/instancias/final/` tarda unos 26 s, sobre todo en Held-Karp con 20 clientes y en la comprobación de la desigualdad triangular con 1000.
 
-Resultados principales de `resultados/final.json`:
+### Resultados principales
+
+Desviación de los aproximados en `resultados/final.json`:
 
 | Grupo | Prim + DFS | Nearest Neighbor |
 | ----- | ---------- | ---------------- |
@@ -506,7 +426,7 @@ Las gráficas comparativas y la tabla resumen de estos archivos se ven en la pá
 
 ## 11. Interfaz y API HTTP (etapa final)
 
-Una interfaz web (HTML, CSS y JavaScript) se comunica con un servidor HTTP local en C++, que se inicia con `routeopt servidor` (sección 9). El servidor:
+Una interfaz web se comunica con un servidor HTTP local en C++, que se inicia con `routeopt servidor` (sección 9). El servidor:
 
 - escucha solo en `127.0.0.1`: no acepta conexiones de otras computadoras;
 - entrega los archivos de la carpeta de la interfaz desde la raíz (`/` es `index.html`);
@@ -516,12 +436,10 @@ La lógica de la API está en `src/api/Api.*` y no depende de la biblioteca HTTP
 
 ### Interfaz web
 
-La interfaz tiene dos páginas, enlazadas desde la cabecera:
+Está escrita en HTML, CSS y JavaScript con módulos ES, sin frameworks ni paso de compilación: el navegador carga los archivos tal como están en `web/`. Tiene dos páginas, enlazadas desde la cabecera:
 
-- **"Rutas"** (`web/index.html`): un mapa de Google para elegir las ubicaciones, los controles para resolver y la comparación de los algoritmos.
-- **"Experimentos"** (`web/experimentos.html`): las gráficas comparativas y la tabla resumen de un archivo de resultados del modo `experimento`.
-
-Está escrita en HTML, CSS y JavaScript con módulos ES, sin frameworks ni paso de compilación; el navegador carga los archivos tal como están en `web/`.
+- **"Rutas"** (`index.html`): un mapa de Google para elegir las ubicaciones, los controles para resolver y la comparación de los algoritmos.
+- **"Experimentos"** (`experimentos.html`): las gráficas comparativas y la tabla resumen de un archivo de resultados del modo `experimento`.
 
 | Archivo | Responsabilidad |
 | ------- | --------------- |
@@ -557,13 +475,11 @@ Página "Experimentos":
 
 - **Archivo:** "Cargar resultados" abre un archivo del modo `experimento` (por ejemplo `resultados/final.json`) o uno exportado desde la página "Rutas". Se lee en el navegador, sin pasar por el servidor. Si no es válido, la página muestra el motivo y conserva lo que estaba cargado.
 - **Resumen:** los registros se agrupan por número de clientes y algoritmo. Cada valor es la mediana entre las instancias de ese tamaño que el algoritmo completó.
-- **Gráficas:** tiempo, memoria y operaciones, con ejes logarítmicos, y desviación de los dos aproximados. Cada algoritmo tiene siempre el mismo color y su nombre junto al último punto de su línea, salvo que ahí tape otros datos; la leyenda los nombra a todos. El eje de clientes es logarítmico cuando el mayor tamaño es al menos 10 veces el menor. Las líneas verticales separan los tramos de la recomendación (sección 7). Al pasar el puntero se ven los valores de todos los algoritmos en ese tamaño y el motivo de los que no se ejecutaron.
+- **Gráficas:** tiempo, memoria y operaciones, con el eje vertical logarítmico, y desviación de los dos aproximados, con el eje vertical lineal desde cero. Cada algoritmo tiene siempre el mismo color y su nombre junto al último punto de su línea, salvo que ahí tape otros datos; la leyenda los nombra a todos. El eje de clientes es logarítmico cuando el mayor tamaño es al menos 10 veces el menor. Las líneas verticales separan los tramos de la recomendación (sección 7). Al pasar el puntero se ven los valores de todos los algoritmos en ese tamaño y el motivo de los que no se ejecutaron.
 - **Desviación:** la línea se corta donde cambia la referencia (del óptimo a la mejor ruta encontrada), porque los valores de uno y otro lado no son comparables.
 - **Tabla:** una fila por tamaño, con su tramo y su referencia, y una columna por algoritmo. Se elige la métrica que muestra. Se resalta la celda del algoritmo recomendado para cada tramo; un algoritmo que no se ejecutó muestra el motivo, por ejemplo "Límite excedido".
 - **Exportar:** cada gráfica como imagen PNG, a doble resolución y con fondo blanco. El título no forma parte de la imagen: en el informe va como pie de figura. La tabla, con todas las métricas, se exporta en CSV (UTF-8, coma como separador y punto decimal), con una línea por tamaño y algoritmo.
 - **Colores:** los cuatro se comprobaron con un validador de paletas para las formas más comunes de daltonismo. Dos contrastan poco con el fondo blanco, por eso cada línea lleva su nombre y los valores están en la tabla.
-
-Los límites de los tramos (10 y 20 clientes) están repetidos en `web/js/agregacion.js`: si cambian en la sección 7, hay que cambiarlos también ahí.
 
 ### `POST /api/ejecuciones`
 
@@ -625,7 +541,7 @@ Indica que el servidor está activo. Responde `200` con `{ "estado": "ok" }`.
 
 ## 12. Integración geográfica (etapa final)
 
-La integración con Google Maps Platform es obligatoria en la etapa final: se usa para elegir las ubicaciones y mostrar las rutas en un mapa. Google Maps aporta solo las coordenadas y el mapa: las distancias las calcula el motor en C++ en línea recta (sección 5) y el orden de visita lo deciden los algoritmos. La ruta se dibuja con segmentos rectos entre paradas; no se usan distancias ni trazados por calles.
+La integración con Google Maps Platform es obligatoria en la etapa final, pero solo aporta el mapa y las coordenadas de las ubicaciones. Las distancias las calcula el motor en C++ en línea recta (sección 5), el orden de visita lo deciden los algoritmos y la ruta se dibuja con segmentos rectos entre paradas: no se usan distancias ni trazados por calles.
 
 De Google Maps Platform solo se usa Maps JavaScript API, que el navegador carga desde los servidores de Google: el mapa, los marcadores y las líneas. El servidor en C++ nunca se conecta a Internet.
 
@@ -637,7 +553,7 @@ Configuración local, en `web/config.js`:
 | `centroInicial`, `zoomInicial` | Zona que muestra el mapa al abrir la página (por defecto, Lima). |
 | `maxClientes` | Máximo de clientes que se pueden colocar en el mapa con clics o al azar (por defecto, 200). No limita las instancias cargadas desde un archivo. |
 
-`web/config.js` no se versiona, porque contiene la clave: está en `.gitignore` y se crea copiando `web/config.ejemplo.js`. La copia entregada (`03 Programa.rar`) sí lo incluye, para que el mapa funcione al evaluar el sistema. El proyecto se probó con una clave de demostración de Google Maps Platform ("Maps Demo Key"), que no requiere facturación y tiene una cuota diaria. El mapa usa el identificador de prueba `DEMO_MAP_ID`, necesario para los marcadores.
+`web/config.js` no se versiona, porque contiene la clave: está en `.gitignore` y se crea copiando `web/config.ejemplo.js`. La copia entregada (sección 13) sí lo incluye, para que el mapa funcione al evaluar el sistema. El proyecto se probó con una clave de demostración de Google Maps Platform ("Maps Demo Key"), que no requiere facturación y tiene una cuota diaria. El mapa usa el identificador de prueba `DEMO_MAP_ID`, necesario para los marcadores.
 
 La interfaz web requiere conexión a Internet, permitida en la entrega final. La línea de comandos sigue funcionando sin conexión con las instancias guardadas.
 
@@ -658,12 +574,10 @@ Las tablas indican dónde se encuentra cada criterio de la rúbrica en el códig
 
 ### Etapa final
 
-Criterios del informe final:
-
 | Criterio de la rúbrica | Dónde se encuentra |
 | ---------------------- | ------------------ |
 | 1. Escenarios pequeños, medianos y grandes | `data/instancias/final/` (42 instancias de 5 a 1000 clientes), `data/instancias/reales/` (4 instancias de Lima y Callao), `resultados/final.json`, `resultados/reales.json` (sección 10) |
-| 2. Optimización de implementaciones y selección de estrategia | Selección: `src/algorithms/Recomendacion.*`, `test_recomendacion` (sección 7). Optimización: repeticiones sin comprobaciones repetidas, que bajaron la corrida final de 52 s a 26 s (sección 8); poda de Backtracking, Prim con arreglos en O(V²) y tabla de predecesores de 1 byte en Held-Karp (secciones 7 y 8) |
+| 2. Optimización de implementaciones y selección de estrategia | Selección: `src/algorithms/Recomendacion.*`, `test_recomendacion` (sección 7). Optimización: repeticiones sin comprobaciones repetidas (sección 8); poda de Backtracking, Prim con arreglos en O(V²) y tabla de predecesores de 1 byte en Held-Karp (secciones 7 y 8) |
 | 3. Comparación de algoritmos exactos, aproximados y heurísticos | Resultados principales (sección 10); gráficas y tabla resumen de la página "Experimentos", `web/experimentos.html` (sección 11) |
 | 4. Validación experimental de rendimiento, memoria y calidad | Métricas de tiempo, memoria, operaciones y desviación (sección 8); coincidencia de Backtracking y Held-Karp en `test_exactos` y en cada corrida del modo `experimento` (sección 9) |
 | 5. Conclusiones y recomendación técnica | Regla de recomendación por tamaño y su respaldo experimental (sección 7); diferencias entre aproximados en las instancias reales (sección 10) |
