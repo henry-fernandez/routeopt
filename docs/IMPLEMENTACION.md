@@ -37,7 +37,7 @@ Las dos bibliotecas de C++ se incorporan como un único archivo de cabecera cada
 
 Chart.js 4.5.1 (licencia MIT) se incorpora del mismo modo: un único archivo en `web/vendor/chart.umd.min.js`, sin gestor de paquetes ni paso de compilación. Solo lo usa la página de experimentos de la interfaz (sección 11) y no requiere Internet.
 
-cpp-httplib solo se usa en `src/api/Servidor.cpp`. Su proyecto no prueba oficialmente MinGW; aquí se verificó que compila sin avisos y funciona con el enlace estático del entorno de referencia. Su cabecera es grande y agrega unos 20 s a la compilación de ese archivo.
+cpp-httplib solo se usa en `src/api/Servidor.cpp` y en su prueba, `tests/test_servidor.cpp`. Su proyecto no prueba oficialmente MinGW; aquí se verificó que compila sin avisos y funciona con el enlace estático del entorno de referencia. Su cabecera es grande y agrega unos 20 s a la compilación de cada uno de esos dos archivos.
 
 ### Entorno de referencia
 
@@ -209,7 +209,7 @@ Se aplica a la comparación de costos y a las comprobaciones de simetría y desi
 
 ## 7. Algoritmos
 
-Los cuatro algoritmos reciben un grafo validado mediante una referencia constante y devuelven su ruta con sus contadores. El envoltorio común `ejecutarAlgoritmo` convierte esa salida en un `Resultado`: es el único punto que valida el grafo, aplica los límites, mide el tiempo, valida la ruta y calcula su costo.
+Los cuatro algoritmos reciben un grafo validado mediante una referencia constante y devuelven su ruta con sus contadores. El envoltorio común `ejecutarAlgoritmo` convierte esa salida en un `Resultado`: es el único punto que valida el grafo, aplica los límites, valida la ruta y calcula su costo. El tiempo se mide con un cronómetro que comparte con `medirTiempoMs`, la función que repite solo la medición en los experimentos (sección 8).
 
 Cada algoritmo es una función independiente, declarada en `src/algorithms/Algoritmos.h`.
 
@@ -234,7 +234,7 @@ Prim + DFS y Nearest Neighbor consultan la matriz exactamente `n(n + 1) / 2` vec
 
 Los empates se resuelven determinísticamente, priorizando índices menores en cada decisión del algoritmo:
 
-- **Backtracking** prueba los clientes en orden creciente y solo reemplaza la mejor ruta ante una mejora estricta: entre rutas óptimas devuelve la primera en orden creciente (por ejemplo, `0 1 2 3 0`).
+- **Backtracking** prueba los clientes en orden creciente y solo reemplaza la mejor ruta ante una mejora estricta del costo calculado. Si los costos empatan exactamente, devuelve la primera ruta óptima en orden creciente (por ejemplo, `0 1 2 3 0` cuando todas las distancias son iguales). Con distancias decimales, dos rutas de igual costo pueden diferir en el último decimal por redondeo: ocurre con una ruta y su inversa en una matriz simétrica, que suman los mismos tramos en otro orden. Entonces se queda la de menor costo calculado, que no siempre es la primera; por ejemplo, en `final_n0005_s1` devuelve `0 5 3 1 4 2 0` y no su inversa `0 2 4 1 3 5 0`.
 - **Held-Karp** elige el menor índice al guardar predecesores y al cerrar el ciclo, pero reconstruye la ruta desde el final hacia atrás: entre rutas óptimas puede devolver otra distinta, a menudo la inversa (por ejemplo, `0 3 2 1 0`).
 
 Ambos devuelven siempre la misma ruta para la misma instancia. La coincidencia entre algoritmos exactos se verifica sobre el costo óptimo, no sobre la ruta.
@@ -549,7 +549,7 @@ Página "Rutas":
 - **Ruta:** segmentos rectos entre paradas consecutivas, con una flecha que indica el sentido. Cada marcador muestra además su lugar en el orden de visita.
 - **Archivos:** "Guardar" descarga la instancia en el formato de la sección 5, utilizable con `routeopt resolver`. "Cargar" abre una instancia con coordenadas geográficas; si trae matriz, se ignora y se avisa. "Exportar resultados" descarga la lista de resultados con el formato del modo `experimento`.
 - **Cambios:** mover, agregar o eliminar una ubicación descarta los resultados, porque ya no corresponden a la instancia. Cambiar un nombre los conserva.
-- **Límite:** hasta 200 clientes en el mapa, configurable.
+- **Límite:** con clics o al azar se pueden colocar hasta 200 clientes, cantidad configurable. El límite no se aplica a una instancia cargada desde un archivo, que se muestra completa; si la supera, ya no se pueden agregar más clientes.
 
 Si el mapa no se puede mostrar (falta la configuración, Google rechaza la clave o no hay conexión), la página lo avisa en el lugar del mapa. Aun así permite cargar una instancia desde un archivo y resolverla.
 
@@ -635,7 +635,7 @@ Configuración local, en `web/config.js`:
 | ----- | --------- |
 | `claveGoogleMaps` | Clave de la API de Google Maps. |
 | `centroInicial`, `zoomInicial` | Zona que muestra el mapa al abrir la página (por defecto, Lima). |
-| `maxClientes` | Máximo de clientes que se pueden colocar en el mapa (por defecto, 200). |
+| `maxClientes` | Máximo de clientes que se pueden colocar en el mapa con clics o al azar (por defecto, 200). No limita las instancias cargadas desde un archivo. |
 
 `web/config.js` no se versiona, porque contiene la clave: está en `.gitignore` y se crea copiando `web/config.ejemplo.js`. La copia entregada (`03 Programa.rar`) sí lo incluye, para que el mapa funcione al evaluar el sistema. El proyecto se probó con una clave de demostración de Google Maps Platform ("Maps Demo Key"), que no requiere facturación y tiene una cuota diaria. El mapa usa el identificador de prueba `DEMO_MAP_ID`, necesario para los marcadores.
 

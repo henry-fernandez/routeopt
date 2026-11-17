@@ -7,6 +7,7 @@ import { COLOR_DE_ALGORITMO, crearGrafica } from "./graficas.js";
 import {
   ALGORITMOS,
   SIN_DATO,
+  crearElemento,
   formatearEntero,
   formatearMemoria,
   formatearTiempo,
@@ -128,17 +129,6 @@ const elementos = Object.fromEntries(
     (id) => [id, document.getElementById(id)],
   ),
 );
-
-function crearElemento(etiqueta, clase, texto) {
-  const elemento = document.createElement(etiqueta);
-  if (clase) {
-    elemento.className = clase;
-  }
-  if (texto !== undefined) {
-    elemento.textContent = texto;
-  }
-  return elemento;
-}
 
 function mostrarError(mensaje) {
   elementos.estado.textContent = mensaje ?? "";

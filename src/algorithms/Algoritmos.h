@@ -3,8 +3,9 @@
 // Algoritmos para el TSP con almacén fijo (ver docs/IMPLEMENTACION.md, sección 7).
 //
 // Cada algoritmo recibe un grafo ya validado y devuelve una SolucionAlgoritmo: la ruta y sus
-// contadores. El envoltorio ejecutarAlgoritmo() es el único punto que mide el tiempo, aplica los
-// límites, valida la ruta y calcula el costo con la función compartida, y devuelve un Resultado.
+// contadores. El envoltorio ejecutarAlgoritmo() es el único punto que aplica los límites, valida la
+// ruta y calcula el costo con la función compartida, y devuelve un Resultado. El tiempo se mide con
+// un cronómetro común a ejecutarAlgoritmo() y a medirTiempoMs().
 
 #include <cstddef>
 #include <cstdint>

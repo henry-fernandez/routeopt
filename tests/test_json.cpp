@@ -18,6 +18,8 @@ namespace {
 
 // ROUTEOPT_DIR_FUENTE la define CMake con la carpeta raíz del proyecto.
 const std::string kDirInstancias = std::string(ROUTEOPT_DIR_FUENTE) + "/data/instancias/";
+// Los archivos que generan las pruebas quedan dentro de build/, nunca en el código fuente.
+const std::string kDirTemporal = std::string(ROUTEOPT_DIR_COMPILACION) + "/salida_test_json/";
 
 // Intenta leer el texto y devuelve los errores (vacío si la instancia es válida).
 std::vector<std::string> erroresAlLeer(const std::string& texto) {
@@ -264,7 +266,7 @@ void probarErroresDeValidacion() {
 }
 
 void probarIdaYVuelta() {
-    const std::filesystem::path carpeta = std::filesystem::temp_directory_path() / "routeopt_test_json";
+    const std::filesystem::path carpeta = kDirTemporal;
     std::filesystem::remove_all(carpeta);
 
     // Cartesiana generada, sin matriz: al recargar se recalcula la misma matriz y se conserva la semilla.

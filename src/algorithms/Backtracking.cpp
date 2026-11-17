@@ -4,8 +4,11 @@
 // no visitado, en orden creciente de índice. Si el costo acumulado ya iguala o supera la mejor ruta
 // completa encontrada, esa rama no puede mejorarla (las distancias son >= 0) y se abandona.
 //
-// Desempate: la mejor ruta solo se reemplaza ante una mejora estricta, así que entre rutas de igual
-// costo se conserva la primera encontrada (la de índices menores primero).
+// Desempate: la mejor ruta solo se reemplaza ante una mejora estricta del costo calculado, así que
+// entre rutas de igual costo se conserva la primera encontrada (la de índices menores primero). Con
+// distancias decimales, dos rutas de igual costo pueden diferir en el último decimal por redondeo
+// (una ruta y su inversa suman los mismos tramos en otro orden); entonces gana la de menor costo
+// calculado, aunque no sea la primera.
 
 #include <limits>
 

@@ -11,6 +11,7 @@ window.ROUTEOPT_CONFIG = {
   centroInicial: { latitud: -12.0464, longitud: -77.0428 },
   zoomInicial: 12,
 
-  // Máximo de clientes que se pueden colocar en el mapa.
+  // Máximo de clientes que se pueden colocar en el mapa con clics o al azar. No limita las
+  // instancias cargadas desde un archivo.
   maxClientes: 200,
 };

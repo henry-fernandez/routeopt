@@ -1,5 +1,6 @@
-// Presentación de los resultados de la API: recomendación, tabla comparativa y texto de la ruta.
-// Estas funciones construyen elementos de la página; no guardan estado.
+// Presentación de los resultados de la API en la página "Rutas": recomendación, tabla comparativa y
+// texto de la ruta. También reúne lo que comparten las dos páginas: los nombres de los algoritmos,
+// el formato de los números y la creación de elementos. Estas funciones no guardan estado.
 
 import { idDeUbicacion, nombreDeUbicacion } from "./instancia.js";
 
@@ -60,7 +61,9 @@ export function formatearEntero(valor) {
   return valor.toLocaleString("en-US"); // 20,054,052
 }
 
-function crearElemento(etiqueta, clase, texto) {
+// Elemento HTML con una clase y un texto opcionales. El texto se asigna con textContent, nunca
+// como HTML.
+export function crearElemento(etiqueta, clase, texto) {
   const elemento = document.createElement(etiqueta);
   if (clase) {
     elemento.className = clase;
