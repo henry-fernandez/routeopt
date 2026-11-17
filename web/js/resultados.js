@@ -21,10 +21,14 @@ const TEXTO_ESTADO = {
   Error: "Error",
 };
 
-const SIN_DATO = "—";
+export const SIN_DATO = "—";
 
 export function nombreDeAlgoritmo(api) {
   return ALGORITMOS.find((algoritmo) => algoritmo.api === api)?.nombre ?? api;
+}
+
+export function textoDeEstado(estado) {
+  return TEXTO_ESTADO[estado] ?? estado;
 }
 
 // Formato de los números. Se usa el punto decimal, como en la línea de comandos.
@@ -33,7 +37,7 @@ export function formatearDistancia(metros) {
   return `${(metros / 1000).toFixed(2)} km`;
 }
 
-function formatearTiempo(milisegundos) {
+export function formatearTiempo(milisegundos) {
   if (milisegundos < 1) {
     return `${milisegundos.toFixed(4)} ms`;
   }
@@ -44,7 +48,7 @@ function formatearTiempo(milisegundos) {
 }
 
 // En KB y MB de 1024 bytes, igual que routeopt.
-function formatearMemoria(bytes) {
+export function formatearMemoria(bytes) {
   if (bytes < 1024) {
     return `${bytes} B`;
   }
@@ -52,7 +56,7 @@ function formatearMemoria(bytes) {
   return kb < 1024 ? `${kb.toFixed(1)} KB` : `${(kb / 1024).toFixed(1)} MB`;
 }
 
-function formatearEntero(valor) {
+export function formatearEntero(valor) {
   return valor.toLocaleString("en-US"); // 20,054,052
 }
 
@@ -146,7 +150,7 @@ export function crearTabla(respuesta, algoritmoMostrado, alElegir) {
     }
 
     fila.insertCell().append(
-      crearElemento("span", `estado estado--${resultado.estado}`, TEXTO_ESTADO[resultado.estado] ?? resultado.estado),
+      crearElemento("span", `estado estado--${resultado.estado}`, textoDeEstado(resultado.estado)),
     );
 
     const metricas = resultado.metricas;

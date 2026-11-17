@@ -2,6 +2,7 @@
 // mapa, la API y la presentación de los resultados.
 
 import { ErrorApi, resolverInstancia } from "./api.js";
+import { descargarTexto } from "./descargas.js";
 import {
   crearInstancia,
   idDeUbicacion,
@@ -74,15 +75,6 @@ function mostrarAvisoDelMapa(lineas) {
     aviso.append(parrafo);
   }
   aviso.hidden = false;
-}
-
-// Descarga un texto como archivo, sin pasar por el servidor.
-function descargar(nombreArchivo, texto) {
-  const enlace = document.createElement("a");
-  enlace.href = URL.createObjectURL(new Blob([texto], { type: "application/json" }));
-  enlace.download = nombreArchivo;
-  enlace.click();
-  URL.revokeObjectURL(enlace.href);
 }
 
 function idDeInstancia() {
@@ -284,7 +276,7 @@ async function cargarArchivo(archivo) {
 
 function guardarInstancia() {
   const id = idDeInstancia();
-  descargar(`${id}.json`, instanciaComoTexto(id, estado.ubicaciones));
+  descargarTexto(`${id}.json`, instanciaComoTexto(id, estado.ubicaciones), "application/json");
 }
 
 // El archivo exportado es la lista de resultados, con el mismo formato que los del modo experimento.
@@ -293,7 +285,7 @@ function guardarInstancia() {
 function exportarResultados() {
   const id = idDeInstancia();
   const resultados = estado.respuesta.resultados.map((resultado) => ({ ...resultado, instancia: id }));
-  descargar(`resultados_${id}.json`, `${JSON.stringify(resultados, null, 2)}\n`);
+  descargarTexto(`resultados_${id}.json`, `${JSON.stringify(resultados, null, 2)}\n`, "application/json");
 }
 
 function agregarAlAzar() {

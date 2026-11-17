@@ -19,7 +19,7 @@ Notación: `n` es el número de clientes. El grafo tiene `V = n + 1` vértices.
 
 El Avance 2 es un prototipo algorítmico en C++: carga y validación de instancias, los cuatro algoritmos, métricas y pruebas piloto reproducibles.
 
-La interfaz web, la API HTTP y la integración geográfica corresponden a la etapa final, que reutilizará los formatos de entrada y salida descritos aquí.
+La interfaz web, la API HTTP y la integración geográfica se agregaron en la etapa final (secciones 11 y 12), que reutiliza los formatos de entrada y salida descritos aquí. El estado de cada etapa está en la sección 13.
 
 ## 2. Tecnologías y arquitectura
 
@@ -30,9 +30,12 @@ La interfaz web, la API HTTP y la integración geográfica corresponden a la eta
 - Control de versiones: Git.
 - Entrada y salida estructurada: JSON mediante nlohmann/json.
 - Servidor HTTP local: cpp-httplib.
+- Gráficas de la interfaz web: Chart.js.
 - Arquitectura: monolito modular.
 
-Las dos bibliotecas se incorporan como un único archivo de cabecera cada una, copiado en `external/`: nlohmann/json 3.12.0 y cpp-httplib 0.64.0 (licencia MIT). El proyecto compila sin acceso a Internet.
+Las dos bibliotecas de C++ se incorporan como un único archivo de cabecera cada una, copiado en `external/`: nlohmann/json 3.12.0 y cpp-httplib 0.64.0 (licencia MIT). El proyecto compila sin acceso a Internet.
+
+Chart.js 4.5.1 (licencia MIT) se incorpora del mismo modo: un único archivo en `web/vendor/chart.umd.min.js`, sin gestor de paquetes ni paso de compilación. Solo lo usa la página de experimentos de la interfaz (sección 11) y no requiere Internet.
 
 cpp-httplib solo se usa en `src/api/Servidor.cpp`. Su proyecto no prueba oficialmente MinGW; aquí se verificó que compila sin avisos y funciona con el enlace estático del entorno de referencia. Su cabecera es grande y agrega unos 20 s a la compilación de ese archivo.
 
@@ -57,7 +60,7 @@ Estructura actual:
 | `src/api/`         | API HTTP (`Api`) y servidor local sobre cpp-httplib (`Servidor`) |
 | `src/cli/`         | Línea de comandos: argumentos, tablas y códigos de salida |
 | `src/main.cpp`     | Punto de entrada: solo llama a `src/cli/` |
-| `web/`             | Archivos de la interfaz web que entrega el servidor |
+| `web/`             | Archivos de la interfaz web que entrega el servidor; `web/vendor/` contiene Chart.js |
 | `tests/`           | Pruebas reproducibles                     |
 | `data/instancias/` | Instancias de referencia                  |
 | `data/instancias/piloto/` | Instancias piloto generadas        |
@@ -499,6 +502,8 @@ Resultados principales de `resultados/final.json`:
 - Con 1000 clientes, Prim + DFS tarda unos 4,4 ms y Nearest Neighbor unos 1,6 ms. La comprobación de la desigualdad triangular, que no forma parte del algoritmo, tarda unos 2 s.
 - En `resultados/reales.json` el orden entre los dos aproximados cambia: con 8 y 15 clientes Prim + DFS quedó más cerca del óptimo (29,2 % y 12,4 %) que Nearest Neighbor (33,0 % y 33,5 %), y con 30 clientes Nearest Neighbor fue mejor por 0,6 %.
 
+Las gráficas comparativas y la tabla resumen de estos archivos se ven en la página "Experimentos" de la interfaz web (sección 11), que también los exporta como imágenes PNG y CSV.
+
 ## 11. Interfaz y API HTTP (etapa final)
 
 Una interfaz web (HTML, CSS y JavaScript) se comunica con un servidor HTTP local en C++, que se inicia con `routeopt servidor` (sección 9). El servidor:
@@ -511,19 +516,31 @@ La lógica de la API está en `src/api/Api.*` y no depende de la biblioteca HTTP
 
 ### Interfaz web
 
-La interfaz es la página "Rutas" (`web/index.html`): un mapa de Google para elegir las ubicaciones, los controles para resolver y la comparación de los algoritmos. Está escrita en HTML, CSS y JavaScript con módulos ES, sin frameworks ni paso de compilación; el navegador carga los archivos tal como están en `web/`.
+La interfaz tiene dos páginas, enlazadas desde la cabecera:
+
+- **"Rutas"** (`web/index.html`): un mapa de Google para elegir las ubicaciones, los controles para resolver y la comparación de los algoritmos.
+- **"Experimentos"** (`web/experimentos.html`): las gráficas comparativas y la tabla resumen de un archivo de resultados del modo `experimento`.
+
+Está escrita en HTML, CSS y JavaScript con módulos ES, sin frameworks ni paso de compilación; el navegador carga los archivos tal como están en `web/`.
 
 | Archivo | Responsabilidad |
 | ------- | --------------- |
-| `index.html`, `css/estilos.css` | Estructura y estilos de la página |
-| `js/app.js` | Estado de la página (ubicaciones y resultados), controles y coordinación de los demás módulos |
+| `css/estilos.css` | Estilos de las dos páginas |
+| `index.html` | Estructura de la página "Rutas" |
+| `js/app.js` | Estado de la página "Rutas" (ubicaciones y resultados), controles y coordinación de los demás módulos |
 | `js/mapa.js` | Carga de Google Maps, marcadores y dibujo de la ruta |
 | `js/instancia.js` | Nombres de las ubicaciones y conversión desde y hacia el formato de la sección 5 |
 | `js/api.js` | Llamada a `POST /api/ejecuciones` y sus errores |
-| `js/resultados.js` | Recomendación, tabla comparativa, mensajes y descripción de la ruta |
+| `js/resultados.js` | Nombres de los algoritmos, formato de los números, y recomendación, tabla y ruta de la página "Rutas" |
+| `experimentos.html` | Estructura de la página "Experimentos" |
+| `js/experimentos.js` | Estado de la página "Experimentos", métricas que se muestran y tabla resumen |
+| `js/agregacion.js` | Lectura del archivo de resultados, medianas por tamaño y algoritmo, y texto del CSV |
+| `js/graficas.js` | Gráficas de líneas con Chart.js |
+| `js/descargas.js` | Descarga de los archivos que generan las dos páginas |
+| `vendor/chart.umd.min.js` | Chart.js 4.5.1 (sección 2) |
 | `config.ejemplo.js` | Plantilla de la configuración local (sección 12) |
 
-Comportamiento:
+Página "Rutas":
 
 - **Ubicaciones:** cada clic en el mapa agrega una. La primera es el almacén (`ALM`) y las siguientes son los clientes (`C1`, `C2`…). El `id` depende de la posición en la lista: al eliminar una ubicación, las siguientes se renumeran. El nombre se puede editar y los marcadores se pueden arrastrar.
 - **Clientes al azar:** agrega la cantidad indicada dentro de la zona visible del mapa, para armar instancias medianas y grandes. Los puntos no distinguen tierra de agua.
@@ -535,6 +552,18 @@ Comportamiento:
 - **Límite:** hasta 200 clientes en el mapa, configurable.
 
 Si el mapa no se puede mostrar (falta la configuración, Google rechaza la clave o no hay conexión), la página lo avisa en el lugar del mapa. Aun así permite cargar una instancia desde un archivo y resolverla.
+
+Página "Experimentos":
+
+- **Archivo:** "Cargar resultados" abre un archivo del modo `experimento` (por ejemplo `resultados/final.json`) o uno exportado desde la página "Rutas". Se lee en el navegador, sin pasar por el servidor. Si no es válido, la página muestra el motivo y conserva lo que estaba cargado.
+- **Resumen:** los registros se agrupan por número de clientes y algoritmo. Cada valor es la mediana entre las instancias de ese tamaño que el algoritmo completó.
+- **Gráficas:** tiempo, memoria y operaciones, con ejes logarítmicos, y desviación de los dos aproximados. Cada algoritmo tiene siempre el mismo color y su nombre junto al último punto de su línea, salvo que ahí tape otros datos; la leyenda los nombra a todos. El eje de clientes es logarítmico cuando el mayor tamaño es al menos 10 veces el menor. Las líneas verticales separan los tramos de la recomendación (sección 7). Al pasar el puntero se ven los valores de todos los algoritmos en ese tamaño y el motivo de los que no se ejecutaron.
+- **Desviación:** la línea se corta donde cambia la referencia (del óptimo a la mejor ruta encontrada), porque los valores de uno y otro lado no son comparables.
+- **Tabla:** una fila por tamaño, con su tramo y su referencia, y una columna por algoritmo. Se elige la métrica que muestra. Se resalta la celda del algoritmo recomendado para cada tramo; un algoritmo que no se ejecutó muestra el motivo, por ejemplo "Límite excedido".
+- **Exportar:** cada gráfica como imagen PNG, a doble resolución y con fondo blanco. El título no forma parte de la imagen: en el informe va como pie de figura. La tabla, con todas las métricas, se exporta en CSV (UTF-8, coma como separador y punto decimal), con una línea por tamaño y algoritmo.
+- **Colores:** los cuatro se comprobaron con un validador de paletas para las formas más comunes de daltonismo. Dos contrastan poco con el fondo blanco, por eso cada línea lleva su nombre y los valores están en la tabla.
+
+Los límites de los tramos (10 y 20 clientes) están repetidos en `web/js/agregacion.js`: si cambian en la sección 7, hay que cambiarlos también ahí.
 
 ### `POST /api/ejecuciones`
 
@@ -608,13 +637,15 @@ Configuración local, en `web/config.js`:
 | `centroInicial`, `zoomInicial` | Zona que muestra el mapa al abrir la página (por defecto, Lima). |
 | `maxClientes` | Máximo de clientes que se pueden colocar en el mapa (por defecto, 200). |
 
-`web/config.js` no se versiona, porque contiene la clave: está en `.gitignore` y se crea copiando `web/config.ejemplo.js`. El proyecto se probó con una clave de demostración de Google Maps Platform ("Maps Demo Key"), que no requiere facturación y tiene una cuota diaria. El mapa usa el identificador de prueba `DEMO_MAP_ID`, necesario para los marcadores.
+`web/config.js` no se versiona, porque contiene la clave: está en `.gitignore` y se crea copiando `web/config.ejemplo.js`. La copia entregada (`03 Programa.rar`) sí lo incluye, para que el mapa funcione al evaluar el sistema. El proyecto se probó con una clave de demostración de Google Maps Platform ("Maps Demo Key"), que no requiere facturación y tiene una cuota diaria. El mapa usa el identificador de prueba `DEMO_MAP_ID`, necesario para los marcadores.
 
 La interfaz web requiere conexión a Internet, permitida en la entrega final. La línea de comandos sigue funcionando sin conexión con las instancias guardadas.
 
-## 13. Estado del Avance 2
+## 13. Estado del proyecto
 
-La tabla indica dónde se encuentra cada criterio de la rúbrica en el código, los datos y las pruebas.
+Las tablas indican dónde se encuentra cada criterio de la rúbrica en el código, los datos, las pruebas y esta especificación.
+
+### Avance 2
 
 | Criterio de la rúbrica | Dónde se encuentra |
 | ---------------------- | ------------------ |
@@ -625,4 +656,19 @@ La tabla indica dónde se encuentra cada criterio de la rúbrica en el código, 
 | 5. Métricas y función de costo | `src/algorithms/Ejecucion.cpp`, `calcularCostoRuta` en `src/core/Validacion.cpp` |
 | 6. Pilotos y resultados preliminares | `src/experiments/`, `data/instancias/piloto/` (24 instancias), `resultados/piloto.json`, `test_experimentos` |
 
-De la etapa final ya están implementados la recomendación de un algoritmo según el tamaño de la instancia (RF11, sección 7), las distancias en línea recta entre coordenadas geográficas (sección 5), el servidor HTTP con su API y la interfaz web con Google Maps (secciones 11 y 12), y el experimento final con instancias grandes y datos reales (sección 10). Quedan pendientes las gráficas comparativas de los experimentos.
+### Etapa final
+
+Criterios del informe final:
+
+| Criterio de la rúbrica | Dónde se encuentra |
+| ---------------------- | ------------------ |
+| 1. Escenarios pequeños, medianos y grandes | `data/instancias/final/` (42 instancias de 5 a 1000 clientes), `data/instancias/reales/` (4 instancias de Lima y Callao), `resultados/final.json`, `resultados/reales.json` (sección 10) |
+| 2. Optimización de implementaciones y selección de estrategia | Selección: `src/algorithms/Recomendacion.*`, `test_recomendacion` (sección 7). Optimización: repeticiones sin comprobaciones repetidas, que bajaron la corrida final de 52 s a 26 s (sección 8); poda de Backtracking, Prim con arreglos en O(V²) y tabla de predecesores de 1 byte en Held-Karp (secciones 7 y 8) |
+| 3. Comparación de algoritmos exactos, aproximados y heurísticos | Resultados principales (sección 10); gráficas y tabla resumen de la página "Experimentos", `web/experimentos.html` (sección 11) |
+| 4. Validación experimental de rendimiento, memoria y calidad | Métricas de tiempo, memoria, operaciones y desviación (sección 8); coincidencia de Backtracking y Held-Karp en `test_exactos` y en cada corrida del modo `experimento` (sección 9) |
+| 5. Conclusiones y recomendación técnica | Regla de recomendación por tamaño y su respaldo experimental (sección 7); diferencias entre aproximados en las instancias reales (sección 10) |
+| 6. Redacción del informe final | Fuera del repositorio. El sistema aporta las gráficas en PNG y la tabla en CSV de la página "Experimentos", y las capturas de la interfaz |
+
+Además de lo que pide la rúbrica, la etapa final agrega las distancias en línea recta entre coordenadas geográficas (sección 5), el servidor HTTP con su API y la interfaz web con Google Maps (secciones 11 y 12).
+
+La copia entregada, `03 Programa.rar`, contiene la carpeta `RouteOpt`: los archivos del repositorio (sin el historial de Git), `build/routeopt.exe` compilado en Release y `web/config.js` con la clave.

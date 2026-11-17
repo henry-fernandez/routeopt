@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RouteOpt · Experimentos</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%231d4ed8'/%3E%3Cpath d='M4 11 8 4l4 7' fill='none' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <header class="cabecera">
+    <h1>RouteOpt</h1>
+    <p>Optimización de rutas de distribución</p>
+    <nav class="navegacion" aria-label="Páginas">
+      <a href="index.html">Rutas</a>
+      <a href="experimentos.html" aria-current="page">Experimentos</a>
+    </nav>
+  </header>
+
+  <main class="pagina pagina--columna">
+    <!-- Único control de la página: el archivo que elige define todo lo que se muestra debajo. -->
+    <section class="bloque carga">
+      <button id="cargar" type="button" class="boton-principal boton-principal--compacto">Cargar resultados…</button>
+      <input id="archivo" type="file" accept=".json,application/json" hidden>
+      <p id="descripcion" class="ayuda">
+        Elige un archivo generado con <code>routeopt experimento</code>, por ejemplo
+        <code>resultados/final.json</code>.
+      </p>
+    </section>
+
+    <div id="estado" class="estado-pagina estado-pagina--error" role="status" aria-live="polite" hidden></div>
+
+    <div id="contenido" class="contenido" hidden>
+      <section id="graficas" class="graficas" aria-label="Gráficas comparativas"></section>
+
+      <section class="bloque resumen">
+        <h2>Tabla resumen</h2>
+        <fieldset id="selector" class="selector">
+          <legend>Métrica</legend>
+        </fieldset>
+        <div id="tabla" class="tabla-marco"></div>
+        <p class="ayuda">
+          Cada valor es la mediana entre las instancias del mismo tamaño. La celda resaltada es la del
+          algoritmo recomendado para ese grupo.
+        </p>
+        <div class="botones">
+          <button id="exportar-csv" type="button">Exportar todas las métricas (CSV)</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="vendor/chart.umd.min.js"></script>
+  <script type="module" src="js/experimentos.js"></script>
+</body>
+</html>

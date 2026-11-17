@@ -24,7 +24,7 @@ Los cuatro algoritmos están implementados directamente en C++, sin bibliotecas 
 - **Pruebas:** CTest.
 - **Datos:** JSON.
 - **Backend:** servidor HTTP local en C++ (cpp-httplib).
-- **Frontend:** HTML, CSS y JavaScript, con el mapa de Google Maps.
+- **Frontend:** HTML, CSS y JavaScript, con el mapa de Google Maps y gráficas de Chart.js.
 
 ## Arquitectura
 
@@ -34,7 +34,7 @@ El motor algorítmico es independiente de la interfaz web y de los servicios geo
 
 ## Estado del desarrollo
 
-**Etapa actual:** Avance 2 completo (prototipo funcional, pruebas reproducibles y simulaciones piloto).
+**Etapa actual:** etapa final completa. El sistema incluye el motor con los cuatro algoritmos, la recomendación según el tamaño, la interfaz web con Google Maps, el experimento final y las gráficas comparativas.
 
 | Componente | Estado |
 | --- | --- |
@@ -42,14 +42,14 @@ El motor algorítmico es independiente de la interfaz web y de los servicios geo
 | Carga y exportación JSON de instancias y resultados | Implementado y probado |
 | Backtracking y Held-Karp | Implementado y probado |
 | Prim + DFS y Nearest Neighbor | Implementado y probado |
-| Ejecutable `routeopt`: modos `resolver`, `experimento` y `generar` | Implementado y probado |
+| Ejecutable `routeopt`: modos `resolver`, `experimento`, `generar` y `servidor` | Implementado y probado |
 | Simulaciones piloto y resultados preliminares | 24 instancias en `data/instancias/piloto/`; resultados en `resultados/piloto.json` |
 | Recomendación de algoritmo según el tamaño (etapa final) | Implementado y probado |
 | Distancias en línea recta entre coordenadas geográficas (etapa final) | Implementado y probado |
 | Servidor HTTP local y API (etapa final) | Implementado y probado |
 | Interfaz web con Google Maps (etapa final) | Implementada; verificada a mano en el navegador |
 | Experimento final con instancias grandes y datos reales (etapa final) | 42 instancias en `data/instancias/final/` y 4 en `data/instancias/reales/`; resultados en `resultados/final.json` y `resultados/reales.json` |
-| Gráficas comparativas (etapa final) | Pendiente |
+| Gráficas comparativas de los experimentos (etapa final) | Implementadas; verificadas a mano en el navegador |
 
 ## Instalación
 
@@ -98,7 +98,9 @@ Cada comando debe mostrar su versión. Si alguno responde que no se reconoce, re
 
 ### 5. Obtener el código
 
-Descomprimir `Programa.rar` y abrir una terminal en la carpeta raíz: la que contiene `CMakeLists.txt`. Todos los comandos que siguen se ejecutan desde ahí.
+Descomprimir `03 Programa.rar`. Contiene la carpeta `RouteOpt`, con el código, los datos, los resultados, la interfaz web y el ejecutable ya compilado (`build\routeopt.exe`).
+
+Abrir una terminal en la carpeta `RouteOpt`, la que contiene `CMakeLists.txt`. Todos los comandos que siguen se ejecutan desde ahí.
 
 ## Compilación y pruebas
 
@@ -204,7 +206,7 @@ build\routeopt experimento data\instancias\reales --salida resultados\reales.jso
 
 La interfaz muestra un mapa de Google para elegir el almacén y los clientes, y compara los algoritmos sobre esos puntos. Necesita conexión a Internet y una clave de Google Maps Platform.
 
-**1. Configurar la clave (una sola vez).** Copiar `web\config.ejemplo.js` como `web\config.js` y reemplazar `PEGAR_AQUI_LA_CLAVE` por la clave. `web\config.js` no se sube al repositorio.
+**1. Configurar la clave (una sola vez).** En la copia entregada (`03 Programa.rar`) ya está configurada y este paso se omite. Si se parte del repositorio, copiar `web\config.ejemplo.js` como `web\config.js` y reemplazar `PEGAR_AQUI_LA_CLAVE` por la clave. `web\config.js` no se sube al repositorio.
 
 ```
 copy web\config.ejemplo.js web\config.js
@@ -240,6 +242,15 @@ El servidor solo acepta conexiones de la misma computadora. Opciones:
 
 La API que usa la interfaz (`POST /api/ejecuciones` y `GET /api/health`) está descrita en `docs/IMPLEMENTACION.md`, sección 11.
 
+### Ver las gráficas de un experimento
+
+Con el servidor en marcha, el enlace «Experimentos» de la cabecera abre `http://127.0.0.1:8080/experimentos.html`. Esta página no necesita Internet ni la clave de Google Maps.
+
+1. Pulsar «Cargar resultados…» y elegir un archivo de resultados, por ejemplo `resultados\final.json`. También sirven `resultados\reales.json`, `resultados\piloto.json` y los archivos de «Exportar resultados (JSON)» de la página de rutas.
+2. La página muestra cuatro gráficas según el número de clientes: tiempo, memoria, operaciones y desviación de los algoritmos aproximados. Cada punto es la mediana entre las instancias de ese tamaño. Al pasar el puntero se ven los valores.
+3. Debajo está la tabla resumen, con la métrica que se elija; se resalta el algoritmo recomendado para cada grupo de tamaños.
+4. «Descargar imagen (PNG)» guarda una gráfica para el informe, y «Exportar todas las métricas (CSV)» guarda la tabla completa.
+
 ### Ayuda y códigos de salida
 
 `build\routeopt ayuda` muestra el modo de uso. El programa termina con código 0 si todo salió bien, 1 si hubo un problema con los archivos o los datos, y 2 si los argumentos son incorrectos (en ese caso también muestra el modo de uso).
@@ -248,7 +259,11 @@ El formato de las instancias, la salida JSON y todas las reglas de cada modo est
 
 ## Usar el ejecutable sin compilar
 
-`build\routeopt.exe` está enlazado de forma estática: funciona en Windows 10 u 11 sin instalar MSYS2. Para usarlo en otra computadora basta con copiarlo junto con las carpetas `data/` y `web/`, manteniendo la misma organización de carpetas para que funcionen las rutas de los ejemplos. Para que la interfaz muestre el mapa, `web/` debe incluir `config.js` con la clave.
+`03 Programa.rar` incluye `build\routeopt.exe` ya compilado. Está enlazado de forma estática: funciona en Windows 10 u 11 sin instalar MSYS2.
+
+Basta con descomprimir el archivo, abrir una terminal en la carpeta `RouteOpt` y seguir los ejemplos de [Uso](#uso), por ejemplo `build\routeopt servidor` para la interfaz web. La entrega trae también `web\config.js` con la clave de Google Maps, así que el mapa funciona sin configurar nada.
+
+Para llevar el ejecutable a otra carpeta, copiarlo junto con `data\`, `web\` y `resultados\`, con la misma organización, para que funcionen las rutas de los ejemplos. Compilar el proyecto reemplaza `build\routeopt.exe` por uno nuevo.
 
 ## Problemas frecuentes
 
@@ -266,6 +281,8 @@ El formato de las instancias, la salida JSON y todas las reglas de cada modo est
 | La página muestra «Google rechazó la clave de la API» | La clave de `web\config.js` no es válida o no admite Maps JavaScript API. |
 | La página muestra «No se pudo cargar Google Maps» | No hay conexión a Internet. Sin mapa todavía se puede cargar una instancia desde un archivo y resolverla. |
 | La página muestra «No se pudo conectar con el servidor de RouteOpt» | El servidor se detuvo: volver a ejecutar `build\routeopt servidor`. |
+| La página de experimentos muestra «No se pudo cargar …» | El archivo no es una salida de `routeopt experimento` ni de «Exportar resultados (JSON)», por ejemplo una instancia. Elegir un archivo de `resultados\`. |
+| Excel muestra el CSV en una sola columna | La configuración regional de Excel usa otro separador. Abrir el archivo con Datos → Desde texto/CSV y elegir la coma como delimitador. |
 
 ## Documentación
 
