@@ -13,6 +13,7 @@
 
 #include "algorithms/Algoritmos.h"
 #include "algorithms/Recomendacion.h"
+#include "api/Servidor.h"
 #include "core/Modelo.h"
 #include "experiments/Experimento.h"
 #include "experiments/Generador.h"
@@ -28,11 +29,14 @@ const char* const kUso =
     "  routeopt resolver <instancia.json> [--algoritmo NOMBRE] [--salida resultados.json]\n"
     "  routeopt experimento <carpeta> [--repeticiones N] [--salida resultados.json]\n"
     "  routeopt generar --clientes N --semilla S --salida instancia.json\n"
+    "  routeopt servidor [--puerto N] [--web carpeta]\n"
     "  routeopt ayuda\n"
     "\n"
     "  --algoritmo     backtracking, heldkarp, primdfs, nearest, recomendado o todos (por defecto: todos)\n"
     "  --repeticiones  mediciones de tiempo por algoritmo; se informa la mediana (por defecto: 5)\n"
-    "  --salida        archivo JSON donde se guardan los resultados o la instancia generada\n";
+    "  --salida        archivo JSON donde se guardan los resultados o la instancia generada\n"
+    "  --puerto        puerto local del servidor HTTP (por defecto: 8080)\n"
+    "  --web           carpeta con los archivos de la interfaz web (por defecto: web)\n";
 
 constexpr std::uint64_t kRepeticionesPorDefecto = 5;
 
@@ -320,7 +324,7 @@ void imprimirExperimento(std::ostream& salida, const std::vector<RegistroExperim
     }
 }
 
-// Los tres modos del programa.
+// Los modos del programa.
 
 int modoResolver(const ArgumentosModo& argumentos, std::ostream& salida, std::ostream& errores) {
     const std::string rutaInstancia = unicoPosicional(argumentos, "el archivo de la instancia");
@@ -406,6 +410,22 @@ int modoGenerar(const ArgumentosModo& argumentos, std::ostream& salida) {
     return kSalidaExito;
 }
 
+int modoServidor(const ArgumentosModo& argumentos, std::ostream& salida) {
+    if (!argumentos.posicionales.empty()) {
+        throw ErrorUso("Argumento de más: '" + argumentos.posicionales[0] + "'");
+    }
+    const std::string textoPuerto = valorOpcion(argumentos, "--puerto", std::to_string(kPuertoPorDefecto));
+    const std::uint64_t puerto = leerEntero(textoPuerto, "--puerto", 1);
+    if (puerto > static_cast<std::uint64_t>(kPuertoMaximo)) {
+        throw ErrorUso("El valor de --puerto debe ser como máximo " + std::to_string(kPuertoMaximo));
+    }
+    const std::string carpetaWeb = valorOpcion(argumentos, "--web", kCarpetaWebPorDefecto);
+
+    // No vuelve hasta que el servidor se detiene con Ctrl+C.
+    iniciarServidor(carpetaWeb, static_cast<int>(puerto), salida);
+    return kSalidaExito;
+}
+
 }  // namespace
 
 int ejecutarLineaDeComandos(const std::vector<std::string>& argumentos, std::ostream& salida,
@@ -431,6 +451,9 @@ int ejecutarLineaDeComandos(const std::vector<std::string>& argumentos, std::ost
         if (modo == "generar") {
             return modoGenerar(separarArgumentos(resto, {"--clientes", "--semilla", "--salida"}), salida);
         }
+        if (modo == "servidor") {
+            return modoServidor(separarArgumentos(resto, {"--puerto", "--web"}), salida);
+        }
         throw ErrorUso("Modo desconocido '" + modo + "'");
     } catch (const ErrorUso& error) {
         // El orden de los catch importa: ErrorUso también es un runtime_error, así que este catch debe
@@ -438,7 +461,8 @@ int ejecutarLineaDeComandos(const std::vector<std::string>& argumentos, std::ost
         errores << "Error: " << error.what() << "\n\n" << kUso;
         return kSalidaUsoIncorrecto;
     } catch (const std::exception& error) {
-        // Archivo ilegible, instancia inválida (con todos sus errores), fallo al guardar, falta de memoria...
+        // Archivo ilegible, instancia inválida (con todos sus errores), fallo al guardar, puerto ocupado,
+        // falta de memoria...
         errores << "Error: " << error.what() << '\n';
         return kSalidaError;
     }

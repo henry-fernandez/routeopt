@@ -23,8 +23,8 @@ Los cuatro algoritmos están implementados directamente en C++, sin bibliotecas 
 - **Compilación:** CMake y compilador compatible con C++17.
 - **Pruebas:** CTest.
 - **Datos:** JSON.
-- **Frontend previsto:** HTML, CSS y JavaScript.
-- **Backend previsto:** servidor HTTP local en C++.
+- **Backend:** servidor HTTP local en C++ (cpp-httplib).
+- **Frontend:** HTML, CSS y JavaScript, con el mapa de Google Maps.
 
 ## Arquitectura
 
@@ -46,8 +46,10 @@ El motor algorítmico es independiente de la interfaz web y de los servicios geo
 | Simulaciones piloto y resultados preliminares | 24 instancias en `data/instancias/piloto/`; resultados en `resultados/piloto.json` |
 | Recomendación de algoritmo según el tamaño (etapa final) | Implementado y probado |
 | Distancias en línea recta entre coordenadas geográficas (etapa final) | Implementado y probado |
-
-La interfaz web y la integración geográfica se incorporarán en una versión posterior.
+| Servidor HTTP local y API (etapa final) | Implementado y probado |
+| Interfaz web con Google Maps (etapa final) | Implementada; verificada a mano en el navegador |
+| Experimento final con instancias grandes y datos reales (etapa final) | 42 instancias en `data/instancias/final/` y 4 en `data/instancias/reales/`; resultados en `resultados/final.json` y `resultados/reales.json` |
+| Gráficas comparativas (etapa final) | Pendiente |
 
 ## Instalación
 
@@ -110,7 +112,9 @@ ctest --preset release
 
 1. El primer comando configura el proyecto en `build/`: compilación Release con Ninja.
 2. El segundo compila el programa `routeopt` y las pruebas.
-3. El tercero ejecuta las 10 pruebas. Al final debe aparecer `100% tests passed out of 10`.
+3. El tercero ejecuta las 12 pruebas. Al final debe aparecer `100% tests passed out of 12`.
+
+La primera compilación tarda alrededor de un minuto: los dos archivos que usan la biblioteca del servidor HTTP toman unos 20 segundos cada uno.
 
 Todo lo generado queda en `build/`, incluido `build\routeopt.exe`. Para compilar desde cero basta con borrar esa carpeta.
 
@@ -123,7 +127,7 @@ Todo lo generado queda en `build/`, incluido `build\routeopt.exe`. Para compilar
 
 ## Uso
 
-`routeopt` tiene tres modos. Los ejemplos se escriben en PowerShell o en el símbolo del sistema, desde la raíz del proyecto.
+`routeopt` tiene cuatro modos. Los ejemplos se escriben en PowerShell o en el símbolo del sistema, desde la raíz del proyecto.
 
 ### Resolver una instancia
 
@@ -186,15 +190,65 @@ Ejecuta los cuatro algoritmos sobre las 24 instancias piloto, mide cada uno 5 ve
 
 Esta corrida reemplaza `resultados\piloto.json`; al repetirla solo cambian los tiempos. Los resultados no deben guardarse dentro de la carpeta de instancias, porque el siguiente experimento intentaría cargarlos como una instancia más.
 
+El experimento final usa otras dos carpetas:
+
+```
+build\routeopt experimento data\instancias\final --salida resultados\final.json
+build\routeopt experimento data\instancias\reales --salida resultados\reales.json
+```
+
+- `data\instancias\final` tiene 42 instancias generadas, de 5 a 1000 clientes. La corrida tarda alrededor de medio minuto. Con más de 12 clientes Backtracking aparece como `LimiteExcedido`, y con más de 20 también Held-Karp: en esas instancias la desviación se calcula contra la mejor ruta encontrada.
+- `data\instancias\reales` tiene 4 instancias con coordenadas de distritos de Lima y Callao.
+
+### Usar la interfaz web
+
+La interfaz muestra un mapa de Google para elegir el almacén y los clientes, y compara los algoritmos sobre esos puntos. Necesita conexión a Internet y una clave de Google Maps Platform.
+
+**1. Configurar la clave (una sola vez).** Copiar `web\config.ejemplo.js` como `web\config.js` y reemplazar `PEGAR_AQUI_LA_CLAVE` por la clave. `web\config.js` no se sube al repositorio.
+
+```
+copy web\config.ejemplo.js web\config.js
+```
+
+**2. Iniciar el servidor.**
+
+```
+build\routeopt servidor
+```
+
+Muestra dónde escucha y queda en ejecución hasta que se detiene con Ctrl+C:
+
+```
+RouteOpt en http://127.0.0.1:8080 (interfaz: carpeta 'web')
+Ctrl+C para detener el servidor.
+```
+
+**3. Abrir `http://127.0.0.1:8080` en el navegador.**
+
+- Hacer clic en el mapa para colocar el almacén y luego los clientes. Los marcadores se pueden arrastrar, y cada ubicación se puede renombrar o eliminar desde la lista.
+- «Agregar» coloca clientes al azar en la zona visible, útil para probar instancias medianas y grandes.
+- «Resolver» ejecuta los algoritmos marcados y muestra la recomendación, la tabla comparativa y la ruta sobre el mapa. Al elegir otra fila de la tabla se muestra la ruta de ese algoritmo.
+- «Guardar» descarga la instancia como JSON; ese archivo también sirve para `routeopt resolver`. «Cargar…» abre una instancia guardada, por ejemplo `data\instancias\reales\ejemplo_lima_n5.json`.
+- «Exportar resultados (JSON)» descarga los resultados mostrados.
+
+Las distancias son en línea recta entre los puntos, no por calles, y la ruta se dibuja con segmentos rectos.
+
+El servidor solo acepta conexiones de la misma computadora. Opciones:
+
+- `--puerto 9000` usa otro puerto (por defecto, 8080).
+- `--web carpeta` usa otra carpeta de interfaz (por defecto, `web`).
+
+La API que usa la interfaz (`POST /api/ejecuciones` y `GET /api/health`) está descrita en `docs/IMPLEMENTACION.md`, sección 11.
+
 ### Ayuda y códigos de salida
 
 `build\routeopt ayuda` muestra el modo de uso. El programa termina con código 0 si todo salió bien, 1 si hubo un problema con los archivos o los datos, y 2 si los argumentos son incorrectos (en ese caso también muestra el modo de uso).
 
-El formato de las instancias, la salida JSON y todas las reglas de cada modo están en `docs/IMPLEMENTACION.md`, secciones 5, 9 y 10.
+El formato de las instancias, la salida JSON y todas las reglas de cada modo están en `docs/IMPLEMENTACION.md`, secciones 5, 9, 10 y 11.
 
 ## Usar el ejecutable sin compilar
 
-`build\routeopt.exe` está enlazado de forma estática: funciona en Windows 10 u 11 sin instalar MSYS2. Para usarlo en otra computadora basta con copiarlo junto con la carpeta `data/`, manteniendo la misma organización de carpetas para que funcionen las rutas de los ejemplos.
+`build\routeopt.exe` está enlazado de forma estática: funciona en Windows 10 u 11 sin instalar MSYS2. Para usarlo en otra computadora basta con copiarlo junto con las carpetas `data/` y `web/`, manteniendo la misma organización de carpetas para que funcionen las rutas de los ejemplos. Para que la interfaz muestre el mapa, `web/` debe incluir `config.js` con la clave.
 
 ## Problemas frecuentes
 
@@ -206,6 +260,12 @@ El formato de las instancias, la salida JSON y todas las reglas de cada modo est
 | CMake usa otro compilador (por ejemplo, el de otra instalación de MinGW) | `where.exe g++` muestra el orden en que se encuentran: `C:\msys64\ucrt64\bin` debe aparecer primero en el `PATH`. Después, borrar `build/` y volver a configurar. |
 | `Error: No se pudo abrir el archivo '...'` | Las rutas de los ejemplos son relativas a la carpeta desde donde se ejecuta el programa: abrir la terminal en la raíz del proyecto. |
 | `Error: No se pudo cargar '...'` en un experimento | La carpeta contiene un archivo `.json` que no es una instancia, por ejemplo resultados guardados ahí. Moverlo a otra carpeta. |
+| `Error: No se pudo abrir el puerto 8080 ...` | Otro programa, u otro `routeopt servidor` ya abierto, usa ese puerto. Cerrarlo o elegir otro con `--puerto`. |
+| `Error: La carpeta de la interfaz 'web' no existe` | El servidor busca `web/` en la carpeta desde donde se ejecuta: abrir la terminal en la raíz del proyecto o indicar la carpeta con `--web`. |
+| La página muestra «Falta la clave de Google Maps» | No existe `web\config.js` o conserva el texto de ejemplo. Crearlo como indica «Usar la interfaz web», paso 1, y volver a cargar la página. |
+| La página muestra «Google rechazó la clave de la API» | La clave de `web\config.js` no es válida o no admite Maps JavaScript API. |
+| La página muestra «No se pudo cargar Google Maps» | No hay conexión a Internet. Sin mapa todavía se puede cargar una instancia desde un archivo y resolverla. |
+| La página muestra «No se pudo conectar con el servidor de RouteOpt» | El servidor se detuvo: volver a ejecutar `build\routeopt servidor`. |
 
 ## Documentación
 

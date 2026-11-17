@@ -1,6 +1,7 @@
 #include "experiments/Experimento.h"
 
 #include <algorithm>
+#include <exception>
 #include <stdexcept>
 
 #include "algorithms/Algoritmos.h"
@@ -11,6 +12,11 @@ namespace routeopt {
 namespace {
 
 // Ejecuta el algoritmo `repeticiones` veces y deja en el registro la mediana del tiempo.
+//
+// Solo la primera ejecución pasa por ejecutarAlgoritmo(), que valida el grafo, aplica los límites
+// y, en Prim + DFS, comprueba la simetría y la desigualdad triangular (O(V³)). Las demás solo
+// repiten la medición con medirTiempoMs(): esas comprobaciones son propiedades de la instancia y
+// su resultado no cambia entre repeticiones.
 RegistroExperimento medir(const Instancia& instancia, Algoritmo algoritmo, std::size_t repeticiones) {
     RegistroExperimento registro;
     registro.instancia = instancia.id;
@@ -21,10 +27,14 @@ RegistroExperimento medir(const Instancia& instancia, Algoritmo algoritmo, std::
     }
 
     std::vector<double> tiempos{registro.resultado.metricas->tiempoMs};
-    for (std::size_t r = 1; r < repeticiones; ++r) {
-        const Resultado repeticion = ejecutarAlgoritmo(algoritmo, instancia.grafo);
-        if (repeticion.metricas) {
-            tiempos.push_back(repeticion.metricas->tiempoMs);
+    if (registro.resultado.estado == Estado::Completado) {
+        try {
+            for (std::size_t r = 1; r < repeticiones; ++r) {
+                tiempos.push_back(medirTiempoMs(algoritmo, instancia.grafo));
+            }
+        } catch (const std::exception&) {
+            // Una repetición falló (por ejemplo, sin memoria para la tabla de Held-Karp): se
+            // conservan las mediciones que sí terminaron.
         }
     }
     registro.resultado.metricas->tiempoMs = mediana(tiempos);
@@ -98,7 +108,8 @@ double mediana(std::vector<double> valores) {
 }
 
 std::vector<RegistroExperimento> ejecutarExperimento(const std::vector<Instancia>& instancias,
-                                                     std::size_t repeticiones) {
+                                                     std::size_t repeticiones,
+                                                     const std::vector<Algoritmo>& algoritmos) {
     if (repeticiones == 0) {
         throw std::invalid_argument("El experimento necesita al menos una repetición");
     }
@@ -106,11 +117,11 @@ std::vector<RegistroExperimento> ejecutarExperimento(const std::vector<Instancia
     std::vector<RegistroExperimento> registros;
     for (const Instancia& instancia : instancias) {
         std::vector<RegistroExperimento> deLaInstancia;
-        for (const Algoritmo algoritmo : kTodosLosAlgoritmos) {
+        for (const Algoritmo algoritmo : algoritmos) {
             deLaInstancia.push_back(medir(instancia, algoritmo, repeticiones));
         }
         calcularDesviaciones(deLaInstancia);
-        // Agrega los cuatro registros de esta instancia al final de la lista general.
+        // Agrega los registros de esta instancia al final de la lista general.
         registros.insert(registros.end(), deLaInstancia.begin(), deLaInstancia.end());
     }
     return registros;

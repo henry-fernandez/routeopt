@@ -1,0 +1,462 @@
+/* Estilos de la interfaz web de RouteOpt. */
+
+:root {
+  --fondo: #f3f4f6;
+  --superficie: #ffffff;
+  --borde: #d5d9e0;
+  --texto: #1f2933;
+  --texto-suave: #5b6672;
+  --acento: #1d4ed8;
+  --acento-oscuro: #1e3a8a;
+  --almacen: #111827;
+  --ruta: #d9480f;
+  --error-fondo: #fdecea;
+  --error-texto: #8a1c12;
+  --info-fondo: #e8f0fe;
+  --info-texto: #1e3a8a;
+  --radio: 6px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* El atributo hidden debe ocultar siempre, también en los elementos con un display propio. */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--texto);
+  background: var(--fondo);
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h2 {
+  font-size: 1rem;
+  margin-bottom: 0.6rem;
+}
+
+/* Cabecera */
+
+.cabecera {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.7rem 1.25rem;
+  background: var(--almacen);
+  color: #ffffff;
+}
+
+.cabecera h1 {
+  font-size: 1.25rem;
+}
+
+.cabecera p {
+  color: #c7ccd4;
+}
+
+/* Distribución: panel de controles a la izquierda, mapa y resultados a la derecha. */
+
+.pagina {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1rem 1.25rem 2rem;
+  align-items: start;
+}
+
+.panel,
+.contenido {
+  display: grid;
+  gap: 1rem;
+}
+
+.bloque,
+.resultados {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 0.9rem 1rem;
+}
+
+@media (max-width: 860px) {
+  .pagina {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Controles */
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--acento);
+  color: var(--acento);
+}
+
+button:disabled {
+  color: #9aa3ad;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 1px;
+}
+
+input[type="text"],
+input[type="number"] {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  min-width: 0;
+}
+
+.boton-principal {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.55rem;
+  border-color: var(--acento);
+  background: var(--acento);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.boton-principal:hover:not(:disabled) {
+  background: var(--acento-oscuro);
+  border-color: var(--acento-oscuro);
+  color: #ffffff;
+}
+
+.boton-principal:disabled {
+  background: #aab4c4;
+  border-color: #aab4c4;
+  color: #ffffff;
+}
+
+.boton-icono {
+  padding: 0 0.45rem;
+  line-height: 1.6;
+  border-color: transparent;
+  color: var(--texto-suave);
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.campo {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.campo span,
+.azar label {
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.ayuda {
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.conteo {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+/* Lista de ubicaciones */
+
+.ubicaciones {
+  list-style: none;
+  margin: 0.6rem 0;
+  padding: 0;
+  max-height: 16rem;
+  overflow-y: auto;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.ubicaciones:empty {
+  display: none;
+}
+
+.ubicaciones li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.ubicacion__id,
+.ruta__id,
+.marcador {
+  background: var(--acento);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-align: center;
+  border-radius: 999px;
+}
+
+.ubicacion__id {
+  padding: 0.15rem 0;
+}
+
+.ubicacion__id--almacen,
+.ruta__id--almacen,
+.marcador--almacen {
+  background: var(--almacen);
+}
+
+.azar {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--borde);
+}
+
+.azar__controles {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.azar__controles input {
+  width: 5.5rem;
+}
+
+.algoritmos {
+  display: grid;
+  gap: 0.3rem;
+}
+
+/* Mapa */
+
+.mapa-marco {
+  position: relative;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  overflow: hidden;
+  background: #e5e7eb;
+}
+
+.mapa {
+  height: min(64vh, 640px);
+  min-height: 380px;
+}
+
+.aviso-mapa {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  gap: 0.5rem;
+  padding: 2rem;
+  text-align: center;
+  background: #eef0f3;
+  color: var(--texto);
+}
+
+.aviso-mapa p:first-child {
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+/* Marcadores sobre el mapa. Google apoya la base del marcador en el punto; con el desplazamiento
+   queda centrado sobre él. */
+
+.marcador {
+  position: relative;
+  padding: 0.2rem 0.5rem;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 45%);
+  transform: translateY(50%);
+  white-space: nowrap;
+}
+
+.marcador__orden {
+  position: absolute;
+  top: -0.75rem;
+  right: -0.75rem;
+  min-width: 1.25rem;
+  padding: 0 0.25rem;
+  border: 1px solid var(--ruta);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ruta);
+  font-size: 0.7rem;
+  line-height: 1.15rem;
+}
+
+/* Mensajes de estado */
+
+.estado-pagina {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radio);
+}
+
+.estado-pagina--info {
+  background: var(--info-fondo);
+  color: var(--info-texto);
+}
+
+.estado-pagina--error {
+  background: var(--error-fondo);
+  color: var(--error-texto);
+}
+
+/* Resultados */
+
+.resultados {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.resultados h2 {
+  margin-bottom: 0;
+}
+
+.resultados > div:empty,
+.resultados > p:empty {
+  display: none;
+}
+
+.recomendacion {
+  padding: 0.6rem 0.9rem;
+  border-left: 4px solid var(--acento);
+  background: var(--info-fondo);
+  border-radius: 0 var(--radio) var(--radio) 0;
+}
+
+.tabla-marco {
+  overflow-x: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.tabla th,
+.tabla td {
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--borde);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tabla th {
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.tabla .numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.fila-elegible {
+  cursor: pointer;
+}
+
+.fila-elegible:hover {
+  background: #f6f8fb;
+}
+
+.fila-mostrada,
+.fila-mostrada:hover {
+  background: #fff4ec;
+}
+
+.etiqueta {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--info-fondo);
+  color: var(--info-texto);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.estado {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.estado--Completado {
+  background: #dcf5e3;
+  color: #17603a;
+}
+
+.estado--Error {
+  background: var(--error-fondo);
+  color: var(--error-texto);
+}
+
+.mensajes {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.9rem;
+}
+
+.ruta__titulo {
+  font-weight: 600;
+  color: var(--ruta);
+}
+
+.ruta__paradas {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.25rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.ruta__paradas li:not(:last-child)::after {
+  content: "→";
+  margin-left: 0.35rem;
+  color: var(--texto-suave);
+}
+
+.ruta__id {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+}

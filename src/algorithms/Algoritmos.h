@@ -62,4 +62,11 @@ SolucionAlgoritmo resolverNearestNeighbor(const Grafo& grafo);
 // Ejecuta el algoritmo indicado y arma el Resultado completo (estado, ruta, costo, métricas, mensaje).
 Resultado ejecutarAlgoritmo(Algoritmo algoritmo, const Grafo& grafo);
 
+// Vuelve a ejecutar el algoritmo y devuelve solo su tiempo en milisegundos, medido igual que en
+// ejecutarAlgoritmo(). No valida el grafo, no aplica límites ni comprueba la simetría o la
+// desigualdad triangular: solo debe llamarse después de que ejecutarAlgoritmo() haya terminado con
+// estado Completado sobre el mismo grafo. Sirve para repetir mediciones sin repetir esas
+// comprobaciones, que en instancias grandes cuestan mucho más que el propio algoritmo.
+double medirTiempoMs(Algoritmo algoritmo, const Grafo& grafo);
+
 }  // namespace routeopt

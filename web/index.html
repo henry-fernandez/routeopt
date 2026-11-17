@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RouteOpt · Rutas</title>
+  <!-- Icono dibujado en la propia página: evita pedir un archivo aparte. -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%231d4ed8'/%3E%3Cpath d='M4 11 8 4l4 7' fill='none' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <header class="cabecera">
+    <h1>RouteOpt</h1>
+    <p>Optimización de rutas de distribución</p>
+  </header>
+
+  <main class="pagina">
+    <aside class="panel">
+      <section class="bloque">
+        <h2>Instancia</h2>
+        <label class="campo">
+          <span>Nombre</span>
+          <input id="nombre-instancia" type="text" value="mapa" maxlength="60" autocomplete="off">
+        </label>
+        <div class="botones">
+          <button id="cargar" type="button">Cargar…</button>
+          <button id="guardar" type="button">Guardar</button>
+          <button id="limpiar" type="button">Limpiar</button>
+        </div>
+        <input id="archivo" type="file" accept=".json,application/json" hidden>
+      </section>
+
+      <section class="bloque">
+        <h2>Ubicaciones <span id="conteo" class="conteo"></span></h2>
+        <p id="ayuda-ubicaciones" class="ayuda"></p>
+        <ol id="lista-ubicaciones" class="ubicaciones"></ol>
+        <div class="azar">
+          <label for="cantidad-azar">Agregar clientes al azar en la zona visible</label>
+          <div class="azar__controles">
+            <input id="cantidad-azar" type="number" min="1" value="10">
+            <button id="agregar-azar" type="button">Agregar</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="bloque">
+        <h2>Algoritmos</h2>
+        <div id="algoritmos" class="algoritmos"></div>
+        <button id="resolver" type="button" class="boton-principal">Resolver</button>
+      </section>
+    </aside>
+
+    <div class="contenido">
+      <div class="mapa-marco">
+        <div id="mapa" class="mapa"></div>
+        <div id="aviso-mapa" class="aviso-mapa" hidden></div>
+      </div>
+
+      <div id="estado" class="estado-pagina" role="status" aria-live="polite" hidden></div>
+
+      <section id="resultados" class="resultados" hidden>
+        <h2>Resultados</h2>
+        <div id="recomendacion"></div>
+        <div id="tabla-resultados" class="tabla-marco"></div>
+        <p id="referencia" class="ayuda"></p>
+        <div id="mensajes"></div>
+        <div id="ruta-mostrada"></div>
+        <div class="botones">
+          <button id="exportar" type="button">Exportar resultados (JSON)</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- config.js es local (no está en el repositorio): se crea copiando config.ejemplo.js. -->
+  <script src="config.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

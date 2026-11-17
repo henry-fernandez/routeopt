@@ -1,0 +1,16 @@
+{
+  "id": "lima_n08",
+  "unidadDistancia": "metros",
+  "tipoCoordenadas": "geograficas",
+  "ubicaciones": [
+    { "id": "ALM", "nombre": "Centro de distribución Santa Anita", "coordenadas": { "x": -76.9710, "y": -12.0440 } },
+    { "id": "C1", "nombre": "Cliente Cercado de Lima", "coordenadas": { "x": -77.0428, "y": -12.0464 } },
+    { "id": "C2", "nombre": "Cliente Miraflores", "coordenadas": { "x": -77.0297, "y": -12.1211 } },
+    { "id": "C3", "nombre": "Cliente San Isidro", "coordenadas": { "x": -77.0365, "y": -12.0975 } },
+    { "id": "C4", "nombre": "Cliente Barranco", "coordenadas": { "x": -77.0214, "y": -12.1492 } },
+    { "id": "C5", "nombre": "Cliente San Borja", "coordenadas": { "x": -76.9990, "y": -12.1050 } },
+    { "id": "C6", "nombre": "Cliente Pueblo Libre", "coordenadas": { "x": -77.0630, "y": -12.0760 } },
+    { "id": "C7", "nombre": "Cliente Jesús María", "coordenadas": { "x": -77.0450, "y": -12.0730 } },
+    { "id": "C8", "nombre": "Cliente Lince", "coordenadas": { "x": -77.0350, "y": -12.0850 } }
+  ]
+}

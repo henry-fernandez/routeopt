@@ -174,6 +174,13 @@ void probarErroresDeUso() {
         {{"experimento", "a", "b"}, "Argumento de más: 'b'"},
         {{"experimento", "a", "--repeticiones", "0"}, "--repeticiones debe ser al menos 1"},
         {{"experimento", "a", "--repeticiones", "tres"}, "número entero: 'tres'"},
+        // servidor (estos casos fallan antes de abrir el puerto)
+        {{"servidor", "web"}, "Argumento de más: 'web'"},
+        {{"servidor", "--puerto"}, "Falta el valor de --puerto"},
+        {{"servidor", "--puerto", "0"}, "--puerto debe ser al menos 1"},
+        {{"servidor", "--puerto", "65536"}, "--puerto debe ser como máximo 65535"},
+        {{"servidor", "--puerto", "ochenta"}, "número entero: 'ochenta'"},
+        {{"servidor", "--salida", "x.json"}, "Opción desconocida '--salida'"},
     };
     for (const Caso& caso : casos) {
         const Ejecucion e = ejecutar(caso.argumentos);
@@ -211,6 +218,14 @@ void probarErroresDeArchivo() {
     COMPROBAR(contiene(instancia.errores, "unidadDistancia debe ser"));
     COMPROBAR(contiene(instancia.errores, "La instancia no tiene identificador"));
     COMPROBAR(instancia.salida.empty());
+
+    // Servidor con una carpeta de interfaz inexistente: falla antes de abrir el puerto.
+    const Ejecucion sinInterfaz = ejecutar({"servidor", "--web", kDirTemporal + "no_existe"});
+    COMPROBAR(sinInterfaz.codigo == kSalidaError);
+    COMPROBAR(contiene(sinInterfaz.errores, "La carpeta de la interfaz"));
+    COMPROBAR(contiene(sinInterfaz.errores, "no existe"));
+    COMPROBAR(!contiene(sinInterfaz.errores, "Uso:"));
+    COMPROBAR(sinInterfaz.salida.empty());
 
     // No se puede escribir la salida: la ruta pedida es una carpeta existente.
     const Ejecucion salida = ejecutar({"resolver", kEjemplo, "--algoritmo", "nearest", "--salida", kDirTemporal});
@@ -296,6 +311,7 @@ void probarAyuda() {
         COMPROBAR(contiene(e.salida, "routeopt resolver"));
         COMPROBAR(contiene(e.salida, "routeopt experimento"));
         COMPROBAR(contiene(e.salida, "routeopt generar"));
+        COMPROBAR(contiene(e.salida, "routeopt servidor"));
         COMPROBAR(e.errores.empty());
     }
 }
