@@ -36,6 +36,7 @@ add_library(routeopt_lib STATIC
     src/algorithms/PrimDfs.cpp
     src/algorithms/NearestNeighbor.cpp
     src/algorithms/Ejecucion.cpp
+    src/algorithms/Recomendacion.cpp
     src/experiments/Generador.cpp
     src/experiments/Experimento.cpp
     src/cli/LineaDeComandos.cpp
@@ -67,6 +68,7 @@ agregar_prueba(test_validacion)
 agregar_prueba(test_json)
 agregar_prueba(test_exactos)
 agregar_prueba(test_aproximados)
+agregar_prueba(test_recomendacion)
 agregar_prueba(test_experimentos)
 agregar_prueba(test_cli)
 

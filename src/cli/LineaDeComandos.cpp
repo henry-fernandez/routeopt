@@ -12,6 +12,7 @@
 #include <stdexcept>
 
 #include "algorithms/Algoritmos.h"
+#include "algorithms/Recomendacion.h"
 #include "core/Modelo.h"
 #include "experiments/Experimento.h"
 #include "experiments/Generador.h"
@@ -29,7 +30,7 @@ const char* const kUso =
     "  routeopt generar --clientes N --semilla S --salida instancia.json\n"
     "  routeopt ayuda\n"
     "\n"
-    "  --algoritmo     backtracking, heldkarp, primdfs, nearest o todos (por defecto: todos)\n"
+    "  --algoritmo     backtracking, heldkarp, primdfs, nearest, recomendado o todos (por defecto: todos)\n"
     "  --repeticiones  mediciones de tiempo por algoritmo; se informa la mediana (por defecto: 5)\n"
     "  --salida        archivo JSON donde se guardan los resultados o la instancia generada\n";
 
@@ -132,14 +133,28 @@ std::uint64_t leerEntero(const std::string& texto, const std::string& opcion, st
     return valor;
 }
 
-std::vector<Algoritmo> algoritmosDesdeNombre(const std::string& nombre) {
-    if (nombre == "backtracking") return {Algoritmo::Backtracking};
-    if (nombre == "heldkarp") return {Algoritmo::HeldKarp};
-    if (nombre == "primdfs") return {Algoritmo::PrimDfs};
-    if (nombre == "nearest") return {Algoritmo::NearestNeighbor};
-    if (nombre == "todos") return kTodosLosAlgoritmos;
+// Valores de --algoritmo que no son un algoritmo concreto.
+const char* const kAlgoritmoTodos = "todos";
+const char* const kAlgoritmoRecomendado = "recomendado";
+
+// Se comprueba antes de cargar la instancia, para informar primero los errores de argumentos.
+void comprobarNombreAlgoritmo(const std::string& nombre) {
+    if (nombre == kAlgoritmoTodos || nombre == kAlgoritmoRecomendado || algoritmoDesdeNombre(nombre)) {
+        return;
+    }
     throw ErrorUso("Algoritmo desconocido '" + nombre +
-                   "'. Valores válidos: backtracking, heldkarp, primdfs, nearest, todos");
+                   "'. Valores válidos: backtracking, heldkarp, primdfs, nearest, recomendado, todos");
+}
+
+// Algoritmos que pide --algoritmo. "recomendado" depende del tamaño de la instancia ya cargada.
+std::vector<Algoritmo> algoritmosSolicitados(const std::string& nombre, const Recomendacion& recomendacion) {
+    if (nombre == kAlgoritmoTodos) {
+        return kTodosLosAlgoritmos;
+    }
+    if (nombre == kAlgoritmoRecomendado) {
+        return {recomendacion.algoritmo};
+    }
+    return {*algoritmoDesdeNombre(nombre)};  // El nombre ya fue comprobado.
 }
 
 // Tablas en consola.
@@ -233,7 +248,8 @@ std::string rutaConIds(const std::vector<int>& ruta, const Instancia& instancia)
     return texto;
 }
 
-void imprimirResultados(std::ostream& salida, const Instancia& instancia, const std::vector<Resultado>& resultados) {
+void imprimirResultados(std::ostream& salida, const Instancia& instancia, const std::vector<Resultado>& resultados,
+                        const Recomendacion& recomendacion) {
     salida << "Instancia: " << instancia.id << " (" << instancia.grafo.numClientes()
            << " clientes, distancias en " << instancia.unidadDistancia << ")\n\n";
 
@@ -273,6 +289,8 @@ void imprimirResultados(std::ostream& salida, const Instancia& instancia, const 
         }
         salida << "  " << aTexto(r.algoritmo) << ": " << r.mensaje << '\n';
     }
+
+    salida << "\nRecomendación:\n  " << aTexto(recomendacion.algoritmo) << ": " << recomendacion.motivo << '\n';
 }
 
 void imprimirExperimento(std::ostream& salida, const std::vector<RegistroExperimento>& registros) {
@@ -306,15 +324,17 @@ void imprimirExperimento(std::ostream& salida, const std::vector<RegistroExperim
 
 int modoResolver(const ArgumentosModo& argumentos, std::ostream& salida, std::ostream& errores) {
     const std::string rutaInstancia = unicoPosicional(argumentos, "el archivo de la instancia");
-    const std::vector<Algoritmo> algoritmos = algoritmosDesdeNombre(valorOpcion(argumentos, "--algoritmo", "todos"));
+    const std::string nombreAlgoritmo = valorOpcion(argumentos, "--algoritmo", kAlgoritmoTodos);
+    comprobarNombreAlgoritmo(nombreAlgoritmo);
     const std::string rutaSalida = valorOpcion(argumentos, "--salida", "");
 
     const Instancia instancia = cargarInstancia(rutaInstancia);
+    const Recomendacion recomendacion = recomendarAlgoritmo(instancia.grafo.numClientes());
     std::vector<Resultado> resultados;
-    for (const Algoritmo algoritmo : algoritmos) {
+    for (const Algoritmo algoritmo : algoritmosSolicitados(nombreAlgoritmo, recomendacion)) {
         resultados.push_back(ejecutarAlgoritmo(algoritmo, instancia.grafo));
     }
-    imprimirResultados(salida, instancia, resultados);
+    imprimirResultados(salida, instancia, resultados, recomendacion);
 
     if (!rutaSalida.empty()) {
         guardarResultados(resultados, instancia.id, rutaSalida);

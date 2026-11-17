@@ -44,6 +44,7 @@ El motor algorítmico es independiente de la interfaz web y de los servicios geo
 | Prim + DFS y Nearest Neighbor | Implementado y probado |
 | Ejecutable `routeopt`: modos `resolver`, `experimento` y `generar` | Implementado y probado |
 | Simulaciones piloto y resultados preliminares | 24 instancias en `data/instancias/piloto/`; resultados en `resultados/piloto.json` |
+| Recomendación de algoritmo según el tamaño (etapa final) | Implementado y probado |
 
 La interfaz web y la integración geográfica se incorporarán en una versión posterior.
 
@@ -108,7 +109,7 @@ ctest --preset release
 
 1. El primer comando configura el proyecto en `build/`: compilación Release con Ninja.
 2. El segundo compila el programa `routeopt` y las pruebas.
-3. El tercero ejecuta las 9 pruebas. Al final debe aparecer `100% tests passed out of 9`.
+3. El tercero ejecuta las 10 pruebas. Al final debe aparecer `100% tests passed out of 10`.
 
 Todo lo generado queda en `build/`, incluido `build\routeopt.exe`. Para compilar desde cero basta con borrar esa carpeta.
 
@@ -149,11 +150,16 @@ Rutas:
 
 Mensajes:
   PrimDfs: Se cumple la desigualdad triangular: el costo es como máximo 2 veces el óptimo
+
+Recomendación:
+  Backtracking: Instancia pequeña (hasta 10 clientes): obtiene la ruta óptima en milisegundos con memoria mínima
 ```
+
+La recomendación depende del número de clientes: Backtracking hasta 10, Held-Karp de 11 a 20 y Nearest Neighbor con más de 20.
 
 Opciones:
 
-- `--algoritmo backtracking`, `heldkarp`, `primdfs`, `nearest` o `todos` (por defecto, todos).
+- `--algoritmo backtracking`, `heldkarp`, `primdfs`, `nearest`, `recomendado` o `todos` (por defecto, todos). `recomendado` ejecuta solo el algoritmo sugerido.
 - `--salida resultados\ejemplo_n3.json` guarda los resultados en JSON.
 
 La otra instancia incluida, `data\instancias\asimetrica_n4.json`, tiene distancias asimétricas (ir de A a B no cuesta lo mismo que volver): ahí Prim + DFS responde `NoAplicable`, porque necesita distancias simétricas.

@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "core/Modelo.h"
@@ -23,6 +24,16 @@ constexpr std::size_t kMaxClientesHeldKarp = 20;
 // compartida aunque esté en la cabecera.
 inline const std::vector<Algoritmo> kTodosLosAlgoritmos{Algoritmo::Backtracking, Algoritmo::HeldKarp,
                                                         Algoritmo::PrimDfs, Algoritmo::NearestNeighbor};
+
+// Nombre de un algoritmo en la línea de comandos y en la API: backtracking, heldkarp, primdfs o
+// nearest, en minúsculas. Devuelve nullopt si el nombre no corresponde a ninguno.
+inline std::optional<Algoritmo> algoritmoDesdeNombre(const std::string& nombre) {
+    if (nombre == "backtracking") return Algoritmo::Backtracking;
+    if (nombre == "heldkarp") return Algoritmo::HeldKarp;
+    if (nombre == "primdfs") return Algoritmo::PrimDfs;
+    if (nombre == "nearest") return Algoritmo::NearestNeighbor;
+    return std::nullopt;
+}
 
 struct SolucionAlgoritmo {
     std::vector<int> ruta;                           // Empieza y termina en el almacén (0).

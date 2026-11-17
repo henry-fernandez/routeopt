@@ -54,6 +54,7 @@ void probarResolverTodos() {
     // Prim + DFS y Nearest Neighbor dan [0, 2, 3, 1, 0], que se muestra con los ids de la instancia.
     COMPROBAR(contiene(e.salida, "PrimDfs: ALM -> C2 -> C3 -> C1 -> ALM"));
     COMPROBAR(contiene(e.salida, "como máximo 2 veces el óptimo"));
+    COMPROBAR(contiene(e.salida, "Recomendación:\n  Backtracking: Instancia pequeña (hasta 10 clientes)"));
     COMPROBAR(!contiene(e.salida, "guardados"));  // Sin --salida no se escribe ningún archivo.
 }
 
@@ -64,7 +65,11 @@ void probarResolverConSalida() {
     const Ejecucion e = ejecutar({"resolver", kEjemplo, "--algoritmo", "heldkarp", "--salida", archivo});
     COMPROBAR(e.codigo == kSalidaExito);
     COMPROBAR(contiene(e.salida, "Resultados guardados en " + archivo));
-    COMPROBAR(!contiene(e.salida, "Backtracking"));  // Solo se ejecutó el algoritmo pedido.
+    // Solo se ejecutó el algoritmo pedido. Backtracking sí aparece, pero solo en la recomendación.
+    COMPROBAR(!contiene(e.salida, "PrimDfs"));
+    COMPROBAR(!contiene(e.salida, "NearestNeighbor"));
+    COMPROBAR(!contiene(e.salida, "Backtracking  "));  // Sin fila en la tabla.
+    COMPROBAR(contiene(e.salida, "Recomendación:\n  Backtracking:"));
 
     const nlohmann::json json = nlohmann::json::parse(leerArchivoTexto(archivo));
     COMPROBAR(json.is_array() && json.size() == 1);
@@ -100,6 +105,37 @@ void probarResultadosEsperadosNoSonErrores() {
     COMPROBAR(limite.codigo == kSalidaExito);
     COMPROBAR(contiene(limite.salida, "LimiteExcedido"));
     COMPROBAR(contiene(limite.salida, "13 clientes"));
+}
+
+void probarAlgoritmoRecomendado() {
+    // Instancia pequeña: se ejecuta solo Backtracking.
+    const std::string archivo = kDirTemporal + "resultados_recomendado.json";
+    std::filesystem::remove(archivo);
+    const Ejecucion pequena = ejecutar({"resolver", kEjemplo, "--algoritmo", "recomendado", "--salida", archivo});
+    COMPROBAR(pequena.codigo == kSalidaExito);
+    COMPROBAR(contiene(pequena.salida, "Rutas:\n  Backtracking: ALM -> C1 -> C3 -> C2 -> ALM"));
+    COMPROBAR(!contiene(pequena.salida, "HeldKarp"));
+    // El archivo de salida conserva su formato: la lista de resultados, sin la recomendación.
+    const nlohmann::json json = nlohmann::json::parse(leerArchivoTexto(archivo));
+    COMPROBAR(json.is_array() && json.size() == 1);
+    COMPROBAR(json[0]["algoritmo"] == "Backtracking");
+    COMPROBAR(!json[0].contains("recomendacion"));
+
+    // Instancia mediana (13 clientes, creada por probarResultadosEsperadosNoSonErrores): Held-Karp.
+    const Ejecucion mediana = ejecutar({"resolver", kDirTemporal + "prueba_n13.json", "--algoritmo", "recomendado"});
+    COMPROBAR(mediana.codigo == kSalidaExito);
+    COMPROBAR(contiene(mediana.salida, "HeldKarp   Completado"));
+    COMPROBAR(contiene(mediana.salida, "Recomendación:\n  HeldKarp: Instancia mediana (de 11 a 20 clientes)"));
+    COMPROBAR(!contiene(mediana.salida, "LimiteExcedido"));
+
+    // Instancia grande (25 clientes): Nearest Neighbor, y con todos los algoritmos los exactos no se ejecutan.
+    const std::string grande = kDirTemporal + "prueba_n25.json";
+    COMPROBAR(ejecutar({"generar", "--clientes", "25", "--semilla", "1", "--salida", grande}).codigo == kSalidaExito);
+    const Ejecucion recomendado = ejecutar({"resolver", grande, "--algoritmo", "recomendado"});
+    COMPROBAR(recomendado.codigo == kSalidaExito);
+    COMPROBAR(contiene(recomendado.salida, "NearestNeighbor  Completado"));
+    COMPROBAR(contiene(recomendado.salida, "Recomendación:\n  NearestNeighbor: Instancia grande (más de 20 clientes)"));
+    COMPROBAR(!contiene(recomendado.salida, "LimiteExcedido"));
 }
 
 void probarErroresDeUso() {
@@ -271,6 +307,7 @@ int main() {
     probarResolverTodos();
     probarResolverConSalida();
     probarResultadosEsperadosNoSonErrores();
+    probarAlgoritmoRecomendado();
     probarErroresDeUso();
     probarErroresDeArchivo();
     probarGenerar();

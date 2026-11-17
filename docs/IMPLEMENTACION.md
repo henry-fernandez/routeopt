@@ -229,6 +229,18 @@ Ambos devuelven siempre la misma ruta para la misma instancia. La coincidencia e
 
 Si `n` supera el límite, el algoritmo no se ejecuta y devuelve `LimiteExcedido`. Las mediciones piloto confirmaron estos límites en el entorno de referencia: Backtracking con 12 clientes tardó entre 80 y 320 ms, y Held-Karp con 18, unos 140 ms y 40 MB.
 
+### Recomendación de algoritmo
+
+`recomendarAlgoritmo` (`src/algorithms/Recomendacion.h`) sugiere un algoritmo según el número de clientes (RF11):
+
+| Tramo (`categoria`) | Clientes | Algoritmo | Motivo |
+| ------------------- | -------- | --------- | ------ |
+| `pequena` | 1 a 10 | Backtracking | Ruta óptima en milisegundos con memoria mínima. |
+| `mediana` | 11 a 20 | Held-Karp | Ruta óptima mucho más rápido que Backtracking, a cambio de más memoria. |
+| `grande` | Más de 20 | Nearest Neighbor | Los exactos no son viables. Prim + DFS es la alternativa con garantía de factor 2 si la matriz es simétrica y cumple la desigualdad triangular. |
+
+La recomendación depende solo del tamaño: no ejecuta ningún algoritmo ni revisa la matriz. Los umbrales (10 y el límite de Held-Karp) provienen de las mediciones piloto y se confirmarán con el experimento final.
+
 ## 8. Instrumentación y comparación
 
 - **Tiempo:** `std::chrono::steady_clock`. En el entorno de referencia mide en pasos de 0.0001 ms, así que los tiempos por debajo de unos 0.01 ms (Prim + DFS y Nearest Neighbor en instancias pequeñas) son poco precisos; para esos casos conviene comparar las operaciones. Los tiempos varían entre corridas y equipos; las demás métricas son deterministas.
@@ -296,14 +308,15 @@ Reglas comunes: cada opción se indica una sola vez, y se rechazan las opciones 
 
 #### Modo `resolver`
 
-- `--algoritmo`: `backtracking`, `heldkarp`, `primdfs`, `nearest` o `todos` (por defecto), en minúsculas.
-- `--salida`: guarda la lista de resultados en JSON con el formato anterior. Sin esta opción solo se muestra la consola.
+- `--algoritmo`: `backtracking`, `heldkarp`, `primdfs`, `nearest`, `recomendado` o `todos` (por defecto), en minúsculas. `recomendado` ejecuta solo el algoritmo sugerido para el tamaño de la instancia (sección 7).
+- `--salida`: guarda la lista de resultados en JSON con el formato anterior. Sin esta opción solo se muestra la consola. La recomendación no se guarda en este archivo.
 
 En consola se muestran:
 
 1. una tabla con estado, costo, tiempo, memoria, operaciones y estados procesados de cada algoritmo (`-` cuando el dato no existe);
 2. las rutas, con los `id` de las ubicaciones;
-3. los mensajes (garantía de Prim + DFS o motivo de `NoAplicable`, `LimiteExcedido` y `Error`).
+3. los mensajes (garantía de Prim + DFS o motivo de `NoAplicable`, `LimiteExcedido` y `Error`);
+4. la recomendación de algoritmo para la instancia, con su motivo. Se muestra siempre, aunque se haya pedido otro algoritmo.
 
 #### Modo `experimento`
 
@@ -371,6 +384,7 @@ Las pruebas son ejecutables propios, sin frameworks externos, registrados en CTe
 | `test_json` | Formato de entrada (modalidades, coherencia, errores), ida y vuelta de instancias y formato de salida. |
 | `test_exactos` | Backtracking y Held-Karp contra una fuerza bruta (hasta 8 clientes) y entre sí (hasta 10 clientes con matrices simétricas y asimétricas, y 12 con simétricas); límites, métricas, empates y determinismo. |
 | `test_aproximados` | Prim + DFS (aplicabilidad, garantía de factor 2, mensaje sin garantía) y Nearest Neighbor (matrices asimétricas, desempates); operaciones `n(n + 1) / 2`. |
+| `test_recomendacion` | Tramos de la recomendación (bordes en 10 y 20 clientes) y conversión de nombres de algoritmo. |
 | `test_experimentos` | Generador (reproducibilidad y valores fijos de la semilla 1), carga de carpetas, mediana, referencias, desviaciones y JSON del experimento. |
 | `test_cli` | Los tres modos de la línea de comandos: salida en consola, archivos JSON, errores de uso y de archivo, y códigos de salida. |
 | `routeopt_resolver`, `routeopt_sin_argumentos` | El ejecutable real: termina bien con `ejemplo_n3.json` y falla sin argumentos. |
@@ -418,9 +432,9 @@ Cada solicitud es independiente; no hay sesiones. Para el servidor se evaluará 
 
 ## 12. Integración geográfica (etapa final)
 
-Se contempla usar Google Maps Platform para elegir las ubicaciones, obtener distancias viales y mostrar las rutas en un mapa. El orden de visita lo seguirán calculando los algoritmos en C++: las distancias viales, que pueden ser asimétricas, se cargarán como una matriz importada (sección 5), sin modificar los algoritmos.
+La integración con Google Maps Platform es obligatoria en la etapa final: se usará para elegir las ubicaciones, obtener distancias viales y mostrar las rutas en un mapa. El orden de visita lo seguirán calculando los algoritmos en C++: las distancias viales, que pueden ser asimétricas, se cargarán como una matriz importada (sección 5), sin modificar los algoritmos.
 
-El sistema seguirá funcionando sin Internet con las instancias generadas.
+La interfaz web requiere conexión a Internet, permitida en la entrega final. La línea de comandos sigue funcionando sin conexión con las instancias guardadas.
 
 ## 13. Estado del Avance 2
 
@@ -435,7 +449,7 @@ La tabla indica dónde se encuentra cada criterio de la rúbrica en el código, 
 | 5. Métricas y función de costo | `src/algorithms/Ejecucion.cpp`, `calcularCostoRuta` en `src/core/Validacion.cpp` |
 | 6. Pilotos y resultados preliminares | `src/experiments/`, `data/instancias/piloto/` (24 instancias), `resultados/piloto.json`, `test_experimentos` |
 
-Quedan para la etapa final:
+De la etapa final ya está implementada la recomendación de un algoritmo según el tamaño de la instancia (RF11, sección 7). Quedan pendientes:
 
-- La recomendación de un algoritmo según el tamaño de la instancia (RF11).
+- La interfaz web, la API HTTP y la integración geográfica (secciones 11 y 12).
 - Las pruebas con instancias grandes. Con 1000 clientes, Prim + DFS tarda unos 2 s, casi todo en comprobar la desigualdad triangular, que es O(V³); el algoritmo en sí tarda milisegundos.
