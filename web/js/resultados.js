@@ -2,7 +2,7 @@
 // recomendación, tabla comparativa y orden de visita. También reúne lo que comparten las dos páginas: los nombres de los algoritmos,
 // el formato de los números y la creación de elementos. Estas funciones no guardan estado.
 
-import { idDeUbicacion, nombreDeUbicacion } from "./instancia.js";
+import { idDeUbicacion, nombrePorDefecto } from "./instancia.js";
 
 // Los cuatro algoritmos, en el orden en que los devuelve el servidor.
 //   clave:  nombre que se envía en la solicitud;
@@ -310,8 +310,7 @@ export function crearMensajes(respuesta) {
   return lista;
 }
 
-// Descripción de la ruta de un resultado: sus paradas en orden, con el id y el nombre de cada una.
-// La distancia ya está en el resumen de los resultados.
+// Cada parada muestra su código y, si tiene un nombre personalizado, también su nombre.
 export function crearDescripcionDeRuta(resultado, ubicaciones) {
   const contenedor = crearElemento("div", "ruta");
   contenedor.append(crearElemento("p", "ruta__titulo", `Orden de visita · ${nombreDeAlgoritmo(resultado.algoritmo)}`));
@@ -320,8 +319,11 @@ export function crearDescripcionDeRuta(resultado, ubicaciones) {
     const parada = crearElemento("li");
     parada.append(
       crearElemento("span", posicion === 0 ? "ruta__id ruta__id--almacen" : "ruta__id", idDeUbicacion(posicion)),
-      ` ${nombreDeUbicacion(ubicaciones[posicion], posicion)}`,
     );
+    const nombre = ubicaciones[posicion].nombre;
+    if (nombre && nombre !== nombrePorDefecto(posicion)) {
+      parada.append(` ${nombre}`);
+    }
     paradas.append(parada);
   }
   contenedor.append(paradas);

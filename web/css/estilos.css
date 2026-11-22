@@ -28,7 +28,7 @@
   --superficie-suave-activa: #e4e7eb;
   --borde: #d5d9e0;
   --texto: #1f2933;
-  --texto-suave: #5b6672;
+  --texto-suave: #4d5864;
   --acento: #1d4ed8;
   --acento-oscuro: #1e3a8a;
   --recomendado-fondo: #e8f0fe;
@@ -42,7 +42,7 @@
   --info-texto: #1e3a8a;
   --radio: 6px;
 
-  /* Escala tipográfica compacta, pensada para escritorio: 12 px (etiquetas y notas), 14 px (texto,
+  /* Escala tipográfica compacta, pensada para escritorio: 12 px (etiquetas), 13 px (notas), 14 px (texto,
      body), 16 px (títulos de sección) y 17 px (nombre de la aplicación). La cifra principal de los
      resultados mide 24 px. */
   --tamano-pequeno: 0.75rem;
@@ -115,7 +115,7 @@ strong {
   gap: 0.75rem;
   height: var(--alto-cabecera);
   padding: 0 1.25rem;
-  border-bottom: 1px solid var(--borde);
+  border-bottom: 1px solid #e5e7eb;
   background: var(--superficie);
 }
 
@@ -189,30 +189,31 @@ strong {
 }
 
 /* El panel acompaña al mapa mientras se recorren los resultados. Si su contenido no entra, primero
-   se achica la lista de ubicaciones, que tiene su propio desplazamiento. Las secciones se separan
-   solo con espacio; la única línea es el divisor vertical junto al mapa. */
+   se achica la lista de ubicaciones, que tiene su propio desplazamiento. */
 .panel {
   position: sticky;
   top: var(--alto-cabecera);
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
+  display: grid;
+  align-content: start;
   height: calc(100vh - var(--alto-cabecera));
   padding-top: 1rem;
   overflow-y: auto;
-  border-right: 1px solid var(--borde);
 }
 
 .panel .bloque {
-  flex: none;
   padding: 0 1rem;
 }
 
+.panel .bloque + .bloque {
+  margin-top: 1.5rem;
+}
+
+/* Cada control ocupa su propia fila del panel. La lista puede acortarse sin quitarles
+   espacio al botón de agregar clientes ni a su explicación. */
 .panel .bloque--ubicaciones {
-  flex: 0 1 auto;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
+  grid-row: span 4;
+  display: grid;
+  grid-template-rows: subgrid;
 }
 
 .panel h2 {
@@ -225,8 +226,7 @@ strong {
 .panel__accion {
   position: sticky;
   bottom: 0;
-  flex: none;
-  margin-top: -0.5rem;
+  margin-top: 1rem;
   padding: 0.5rem 1rem 1rem;
   background: var(--fondo);
 }
@@ -255,7 +255,6 @@ strong {
     position: static;
     height: auto;
     overflow: visible;
-    border-right: 0;
   }
 
   .panel__accion {
@@ -356,7 +355,7 @@ input[type="number"] {
 }
 
 .ayuda {
-  font-size: var(--tamano-pequeno);
+  font-size: 0.8125rem;
   color: var(--texto-suave);
   text-wrap: pretty; /* Evita una palabra sola en la última línea. */
 }
@@ -369,11 +368,10 @@ input[type="number"] {
 
 /* Lista de ubicaciones */
 
-/* En escritorio la lista ocupa el alto que deja libre el panel, con un mínimo de unas cinco filas;
+/* En escritorio la lista ocupa el alto que deja libre el panel, con espacio para al menos una fila;
    en pantallas angostas tiene un alto máximo. */
 .ubicaciones {
-  flex: 0 1 auto;
-  min-height: 9rem;
+  min-height: 2rem;
   list-style: none;
   margin: 0.5rem 0;
   padding: 0;
@@ -385,11 +383,6 @@ input[type="number"] {
 
 .ubicaciones:empty {
   display: none;
-}
-
-/* Con pocas ubicaciones la lista no necesita el mínimo. */
-.ubicaciones:not(:has(li:nth-child(6))) {
-  min-height: 0;
 }
 
 @media (max-width: 860px) {
@@ -436,7 +429,7 @@ input[type="number"] {
 }
 
 .azar {
-  flex: none;
+  grid-row: 4;
   display: grid;
   gap: 0.375rem;
   margin-top: 0.75rem;
