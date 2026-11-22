@@ -21,7 +21,8 @@ const TINTA = "#1f2933";
 const TINTA_SUAVE = "#5b6672";
 const CUADRICULA = "#e6e9ee";
 const EJE = "#c3c9d1";
-const FUENTE = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+// La misma tipografía que la página (DM Sans, definida en estilos.css), con el mismo respaldo.
+const FUENTE = '"DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const TAMANO_TEXTO = 12;
 const ALTO_LINEA = 14;
 

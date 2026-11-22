@@ -456,6 +456,8 @@ Está escrita en HTML, CSS y JavaScript con módulos ES, sin frameworks ni paso 
 | `js/graficas.js` | Gráficas de líneas con Chart.js |
 | `js/descargas.js` | Descarga de los archivos que generan las dos páginas |
 | `vendor/chart.umd.min.js` | Chart.js 4.5.1 (sección 2) |
+| `fonts/dm-sans-latin-wght-normal.woff2` | Tipografía DM Sans, local y con peso variable (de `@fontsource-variable/dm-sans` 5.3.0); respaldo `system-ui` |
+| `fonts/OFL.txt` | Licencia de DM Sans (SIL Open Font License 1.1) |
 | `config.ejemplo.js` | Plantilla de la configuración local (sección 12) |
 
 Página "Rutas":

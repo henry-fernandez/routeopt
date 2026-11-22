@@ -301,6 +301,9 @@ async function cargarArchivo(archivo) {
     mostrarError(null);
     elementos.descripcion.textContent = describir(archivo.name, resumen);
     elementos.contenido.hidden = false; // Antes de dibujar: Chart.js necesita el tamaño del lienzo.
+    // El lienzo no se vuelve a dibujar cuando llega la fuente: se espera a que esté cargada. Si no
+    // se puede cargar, las gráficas usan la de respaldo.
+    await document.fonts.load('12px "DM Sans"').catch(() => {});
     dibujarGraficas();
     dibujarTabla();
   } catch (error) {
