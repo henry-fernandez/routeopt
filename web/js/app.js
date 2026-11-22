@@ -19,6 +19,7 @@ import {
   crearDescripcionDeRuta,
   crearMensajes,
   crearRecomendacion,
+  crearResumenDeRuta,
   crearTabla,
   textoDeReferencia,
 } from "./resultados.js";
@@ -46,8 +47,8 @@ const elementos = Object.fromEntries(
   [
     "nombre-instancia", "cargar", "guardar", "limpiar", "archivo", "conteo", "ayuda-ubicaciones",
     "lista-ubicaciones", "cantidad-azar", "agregar-azar", "algoritmos", "resolver", "mapa",
-    "aviso-mapa", "estado", "resultados", "recomendacion", "tabla-resultados", "referencia",
-    "mensajes", "ruta-mostrada", "exportar",
+    "aviso-mapa", "estado", "resultados", "resumen-ruta", "recomendacion", "tabla-resultados",
+    "referencia", "mensajes", "ruta-mostrada", "exportar",
   ].map((id) => [id, document.getElementById(id)]),
 );
 
@@ -178,9 +179,19 @@ function dibujarResultados() {
   elementos.mensajes.replaceChildren(...(mensajes ? [mensajes] : []));
 
   const resultado = resultadoMostrado();
+  elementos["resumen-ruta"].replaceChildren(...(resultado ? [crearResumenDeRuta(resultado)] : []));
   elementos["ruta-mostrada"].replaceChildren(
     ...(resultado ? [crearDescripcionDeRuta(resultado, estado.ubicaciones)] : []),
   );
+}
+
+// Después de resolver, si el comienzo de los resultados quedó fuera de la pantalla (por ejemplo, en
+// un teléfono, donde van debajo del panel), se desplaza la página hasta él. Si ya se ve, no se mueve.
+function mostrarResultadosSiNoSeVen() {
+  const resumen = elementos["resumen-ruta"].getBoundingClientRect();
+  if (resumen.top < 0 || resumen.bottom > window.innerHeight) {
+    elementos.resultados.scrollIntoView({ block: "start" });
+  }
 }
 
 function dibujarTodo() {
@@ -240,6 +251,7 @@ function elegirRuta(algoritmo) {
 
 async function resolver() {
   const version = estado.version;
+  let recibida = false;
   estado.resolviendo = true;
   dibujarControles();
   mostrarEstado("info");
@@ -249,6 +261,7 @@ async function resolver() {
     if (version === estado.version) {
       estado.respuesta = respuesta;
       estado.algoritmoMostrado = algoritmoPorDefecto(respuesta);
+      recibida = true;
     }
   } catch (error) {
     if (version === estado.version) {
@@ -257,6 +270,9 @@ async function resolver() {
   } finally {
     estado.resolviendo = false;
     dibujarTodo();
+  }
+  if (recibida) {
+    mostrarResultadosSiNoSeVen();
   }
 }
 

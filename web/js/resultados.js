@@ -1,5 +1,5 @@
-// Presentación de los resultados de la API en la página "Rutas": recomendación, tabla comparativa y
-// texto de la ruta. También reúne lo que comparten las dos páginas: los nombres de los algoritmos,
+// Presentación de los resultados de la API en la página "Rutas": resumen de la ruta mostrada,
+// recomendación, tabla comparativa y orden de visita. También reúne lo que comparten las dos páginas: los nombres de los algoritmos,
 // el formato de los números y la creación de elementos. Estas funciones no guardan estado.
 
 import { idDeUbicacion, nombreDeUbicacion } from "./instancia.js";
@@ -23,6 +23,56 @@ const TEXTO_ESTADO = {
 };
 
 export const SIN_DATO = "—";
+
+const EXACTOS = new Set(["Backtracking", "HeldKarp"]);
+
+// Comienzo del mensaje con el que el servidor confirma la garantía de Prim + DFS
+// (src/algorithms/Ejecucion.cpp). Si ese texto cambia, la etiqueta "hasta 2×" deja de mostrarse:
+// nunca aparece sin la garantía.
+const MENSAJE_CON_GARANTIA = "Se cumple la desigualdad triangular";
+
+// La misma tolerancia que usa el servidor para comparar costos (docs/IMPLEMENTACION.md, sección 6).
+function casiIguales(a, b) {
+  return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+}
+
+// Una ruta es óptima si la obtuvo un algoritmo exacto o si su costo iguala el óptimo que demostró
+// uno de ellos. Con la referencia "mejorConocida" no hay óptimo demostrado.
+function esOptima(resultado) {
+  if (resultado.estado !== "Completado") {
+    return false;
+  }
+  if (EXACTOS.has(resultado.algoritmo)) {
+    return true;
+  }
+  return resultado.tipoReferencia === "optimo" && casiIguales(resultado.costoTotal, resultado.costoReferencia);
+}
+
+// Prim + DFS garantiza un costo de hasta 2 veces el óptimo solo si la matriz cumple la desigualdad
+// triangular, y el servidor lo indica en el mensaje del resultado.
+function tieneGarantiaDeFactor2(resultado) {
+  return (
+    resultado.estado === "Completado" &&
+    resultado.algoritmo === "PrimDfs" &&
+    (resultado.mensaje ?? "").startsWith(MENSAJE_CON_GARANTIA)
+  );
+}
+
+// Etiquetas de calidad de un resultado, solo las que corresponden.
+function crearEtiquetasDeCalidad(resultado) {
+  const etiquetas = [];
+  if (esOptima(resultado)) {
+    const optimo = crearElemento("span", "etiqueta etiqueta--calidad", "Óptimo");
+    optimo.title = "Ruta de costo mínimo para esta instancia";
+    etiquetas.push(optimo);
+  }
+  if (tieneGarantiaDeFactor2(resultado)) {
+    const garantia = crearElemento("span", "etiqueta etiqueta--calidad", "hasta 2×");
+    garantia.title = "Garantía: el costo es como máximo 2 veces el óptimo";
+    etiquetas.push(garantia);
+  }
+  return etiquetas;
+}
 
 export function nombreDeAlgoritmo(api) {
   return ALGORITMOS.find((algoritmo) => algoritmo.api === api)?.nombre ?? api;
@@ -96,11 +146,65 @@ export function crearRecomendacion(respuesta) {
   return parrafo;
 }
 
+// Cuánto más larga es la ruta que la referencia de la instancia. Vacío si la ruta es óptima o si no
+// hay referencia.
+function textoDeComparacion(resultado) {
+  if (esOptima(resultado) || resultado.desviacionPct === null) {
+    return "";
+  }
+  const porcentaje = `${resultado.desviacionPct.toFixed(2)} %`;
+  if (resultado.tipoReferencia === "optimo") {
+    return `${porcentaje} más larga que la óptima`;
+  }
+  if (casiIguales(resultado.costoTotal, resultado.costoReferencia)) {
+    return "la más corta encontrada";
+  }
+  return `${porcentaje} más larga que la mejor encontrada`;
+}
+
+// Resumen de la ruta dibujada en el mapa: su distancia, el algoritmo y su calidad. Es lo primero
+// que se lee en los resultados.
+export function crearResumenDeRuta(resultado) {
+  const contenedor = crearElemento("div", "resumen-ruta");
+  contenedor.append(crearElemento("p", "resumen-ruta__distancia", formatearDistancia(resultado.costoTotal)));
+
+  const comparacion = textoDeComparacion(resultado);
+  const detalle = crearElemento("p", "resumen-ruta__detalle");
+  // Trazo del color de la línea dibujada en el mapa.
+  const trazo = crearElemento("span", "marca-serie marca-serie--ruta");
+  trazo.setAttribute("aria-hidden", "true");
+  detalle.append(
+    trazo,
+    `Ruta de ${nombreDeAlgoritmo(resultado.algoritmo)} en línea recta${comparacion ? ` · ${comparacion}` : ""}`,
+    ...crearEtiquetasDeCalidad(resultado),
+  );
+  contenedor.append(detalle);
+  return contenedor;
+}
+
 // Tabla comparativa. Cada algoritmo que completó tiene un botón de opción para elegir su ruta;
 // al elegirlo se llama a alElegir(nombre del algoritmo en la API).
+//
+// Las columnas se agrupan en "Resultado" (costo y desviación de la ruta) y "Rendimiento" (lo que
+// costó obtenerla).
 export function crearTabla(respuesta, algoritmoMostrado, alElegir) {
   const tabla = crearElemento("table", "tabla");
-  const cabecera = tabla.createTHead().insertRow();
+  for (const columnas of [3, 2, 4]) {
+    const grupo = document.createElement("colgroup");
+    grupo.span = columnas;
+    tabla.append(grupo);
+  }
+  const encabezado = tabla.createTHead();
+  const grupos = encabezado.insertRow();
+  grupos.insertCell().colSpan = 3;
+  for (const [titulo, columnas] of [["Resultado", 2], ["Rendimiento", 4]]) {
+    const celda = crearElemento("th", "grupo", titulo);
+    celda.colSpan = columnas;
+    celda.scope = "colgroup";
+    grupos.append(celda);
+  }
+
+  const cabecera = encabezado.insertRow();
   const columnas = [
     ["Ruta", ""],
     ["Algoritmo", ""],
@@ -151,6 +255,9 @@ export function crearTabla(respuesta, algoritmoMostrado, alElegir) {
     if (resultado.algoritmo === respuesta.recomendacion.algoritmo) {
       celdaNombre.append(" ", crearElemento("span", "etiqueta", "Recomendado"));
     }
+    for (const etiqueta of crearEtiquetasDeCalidad(resultado)) {
+      celdaNombre.append(" ", etiqueta);
+    }
 
     fila.insertCell().append(
       crearElemento("span", `estado estado--${resultado.estado}`, textoDeEstado(resultado.estado)),
@@ -165,11 +272,12 @@ export function crearTabla(respuesta, algoritmoMostrado, alElegir) {
       metricas ? formatearEntero(metricas.operaciones) : SIN_DATO,
       metricas && metricas.estadosProcesados !== null ? formatearEntero(metricas.estadosProcesados) : SIN_DATO,
     ];
-    for (const texto of numeros) {
+    numeros.forEach((texto, indice) => {
       const celda = fila.insertCell();
-      celda.className = "numero";
+      // El costo es el dato principal de la comparación.
+      celda.className = indice === 0 ? "numero destacado" : "numero";
       celda.textContent = texto;
-    }
+    });
   }
   return tabla;
 }
@@ -203,15 +311,10 @@ export function crearMensajes(respuesta) {
 }
 
 // Descripción de la ruta de un resultado: sus paradas en orden, con el id y el nombre de cada una.
+// La distancia ya está en el resumen de los resultados.
 export function crearDescripcionDeRuta(resultado, ubicaciones) {
   const contenedor = crearElemento("div", "ruta");
-  contenedor.append(
-    crearElemento(
-      "p",
-      "ruta__titulo",
-      `Ruta de ${nombreDeAlgoritmo(resultado.algoritmo)}: ${formatearDistancia(resultado.costoTotal)} en línea recta`,
-    ),
-  );
+  contenedor.append(crearElemento("p", "ruta__titulo", `Orden de visita · ${nombreDeAlgoritmo(resultado.algoritmo)}`));
   const paradas = crearElemento("ol", "ruta__paradas");
   for (const posicion of resultado.ruta) {
     const parada = crearElemento("li");

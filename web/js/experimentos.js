@@ -3,7 +3,7 @@
 
 import { leerRegistros, resumenComoCsv, resumir } from "./agregacion.js";
 import { descargarTexto, descargarUrl } from "./descargas.js";
-import { COLOR_DE_ALGORITMO, crearGrafica } from "./graficas.js";
+import { COLOR_DE_ALGORITMO, crearGrafica, ejeDeClientesLogaritmico } from "./graficas.js";
 import {
   ALGORITMOS,
   SIN_DATO,
@@ -39,6 +39,8 @@ function marcaDeMemoria(bytes) {
 // Métricas de la tabla. Las que tienen `grafica` se muestran también como gráfica.
 //   valor:   número de una celda del resumen (mediana entre las instancias del mismo tamaño);
 //   formato: texto de ese número en la tabla y en el recuadro de la gráfica.
+// El subtítulo de cada gráfica termina con la frase sobre los ejes (textoDeEjes), que depende del
+// archivo cargado.
 const METRICAS = [
   {
     clave: "tiempo",
@@ -47,7 +49,7 @@ const METRICAS = [
     formato: formatearTiempo,
     grafica: {
       titulo: "Tiempo de ejecución",
-      subtitulo: "Mediana entre las instancias de cada tamaño. Los dos ejes son logarítmicos.",
+      subtitulo: "Mediana entre las instancias de cada tamaño.",
       algoritmos: TODOS,
       escala: "log",
       factorMarcas: 10,
@@ -62,9 +64,7 @@ const METRICAS = [
     formato: formatearMemoria,
     grafica: {
       titulo: "Memoria",
-      subtitulo:
-        "Estimación de las estructuras principales de cada algoritmo, sin la matriz de distancias. " +
-        "Los dos ejes son logarítmicos.",
+      subtitulo: "Estimación de las estructuras principales de cada algoritmo, sin la matriz de distancias.",
       algoritmos: TODOS,
       escala: "log",
       factorMarcas: 32,
@@ -81,7 +81,7 @@ const METRICAS = [
       titulo: "Operaciones",
       subtitulo:
         "Consultas a la matriz de distancias. Prim + DFS y Nearest Neighbor hacen la misma cantidad, " +
-        "así que sus líneas coinciden. Los dos ejes son logarítmicos.",
+        "así que sus líneas coinciden.",
       algoritmos: TODOS,
       escala: "log",
       factorMarcas: 10,
@@ -103,10 +103,10 @@ const METRICAS = [
     grafica: {
       titulo: "Desviación de los algoritmos aproximados",
       subtitulo:
-        "Cuánto más larga es la ruta que la referencia de su instancia: la ruta óptima si un algoritmo " +
-        "exacto terminó; si no, la mejor ruta encontrada. Mediana entre las instancias de cada tamaño. " +
-        "La línea se corta donde cambia la referencia, porque los valores no son comparables. Los " +
-        "exactos no se muestran: su desviación es 0.",
+        "Cuánto más larga es la ruta que la referencia de su instancia: la óptima si un algoritmo exacto " +
+        "terminó o, si no, la mejor encontrada. Mediana entre las instancias de cada tamaño. La línea se " +
+        "corta donde cambia la referencia, porque los valores no son comparables. Los exactos no se " +
+        "muestran: su desviación es 0.",
       algoritmos: APROXIMADOS,
       escala: "lineal",
       formatoEje: (valor) => `${valor} %`,
@@ -135,6 +135,19 @@ function mostrarError(mensaje) {
   elementos.estado.hidden = !mensaje;
 }
 
+// Frase sobre las escalas de una gráfica. El eje vertical lo fija la métrica; el de clientes es
+// logarítmico o lineal según los tamaños del archivo cargado.
+function textoDeEjes(escalaVertical, clientesLogaritmico) {
+  const verticalLogaritmico = escalaVertical === "log";
+  if (verticalLogaritmico && clientesLogaritmico) {
+    return "Los dos ejes son logarítmicos.";
+  }
+  if (verticalLogaritmico) {
+    return "El eje vertical es logarítmico.";
+  }
+  return clientesLogaritmico ? "El eje de clientes es logarítmico." : "";
+}
+
 // Una tarjeta por gráfica: título, explicación, lienzo y botón para descargarla como imagen.
 function dibujarGraficas() {
   for (const grafica of estado.graficas) {
@@ -142,6 +155,7 @@ function dibujarGraficas() {
   }
   estado.graficas = [];
   elementos.graficas.replaceChildren();
+  const clientesLogaritmico = ejeDeClientesLogaritmico(estado.resumen.tamanos);
 
   for (const metrica of METRICAS.filter((candidata) => candidata.grafica)) {
     const tarjeta = crearElemento("article", "tarjeta");
@@ -150,7 +164,9 @@ function dibujarGraficas() {
     lienzo.setAttribute("role", "img");
     lienzo.setAttribute("aria-label", `${metrica.grafica.titulo} según el número de clientes. Los valores están en la tabla resumen.`);
     marco.append(lienzo);
-    tarjeta.append(crearElemento("h3", "", metrica.grafica.titulo), crearElemento("p", "ayuda", metrica.grafica.subtitulo), marco);
+    const ejes = textoDeEjes(metrica.grafica.escala, clientesLogaritmico);
+    const subtitulo = ejes ? `${metrica.grafica.subtitulo} ${ejes}` : metrica.grafica.subtitulo;
+    tarjeta.append(crearElemento("h3", "", metrica.grafica.titulo), crearElemento("p", "ayuda", subtitulo), marco);
     elementos.graficas.append(tarjeta);
 
     const grafica = crearGrafica(lienzo, estado.resumen, {

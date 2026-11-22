@@ -50,8 +50,12 @@
       <section class="bloque">
         <h2>Algoritmos</h2>
         <div id="algoritmos" class="algoritmos"></div>
-        <button id="resolver" type="button" class="boton-principal">Resolver</button>
       </section>
+
+      <!-- Queda fijo al pie de la pantalla mientras el panel no entra completo en ella. -->
+      <div class="panel__accion">
+        <button id="resolver" type="button" class="boton-principal">Resolver</button>
+      </div>
     </aside>
 
     <div class="contenido">
@@ -64,6 +68,7 @@
 
       <section id="resultados" class="resultados" hidden>
         <h2>Resultados</h2>
+        <div id="resumen-ruta"></div>
         <div id="recomendacion"></div>
         <div id="tabla-resultados" class="tabla-marco"></div>
         <p id="referencia" class="ayuda"></p>

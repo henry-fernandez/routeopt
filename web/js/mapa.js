@@ -6,7 +6,9 @@
 import { idDeUbicacion, nombreDeUbicacion } from "./instancia.js";
 
 const URL_GOOGLE_MAPS = "https://maps.googleapis.com/maps/api/js";
-const COLOR_RUTA = "#d9480f";
+
+// Color de la ruta: el mismo de la hoja de estilos (--ruta), que lo usa también en el texto.
+const COLOR_RUTA = getComputedStyle(document.documentElement).getPropertyValue("--ruta").trim() || "#b93d0c";
 
 // Agrega a la página el script de Google Maps y espera a que esté listo.
 function cargarGoogleMaps(clave) {

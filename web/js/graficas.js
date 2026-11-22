@@ -17,8 +17,8 @@ export const COLOR_DE_ALGORITMO = {
 
 const SUPERFICIE = "#ffffff";
 const TINTA = "#1f2933";
+// Texto secundario (ejes y tramos): 5.9:1 sobre blanco, como --texto-suave en la hoja de estilos.
 const TINTA_SUAVE = "#5b6672";
-const TINTA_TENUE = "#7b848f";
 const CUADRICULA = "#e6e9ee";
 const EJE = "#c3c9d1";
 const FUENTE = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -27,6 +27,11 @@ const ALTO_LINEA = 14;
 
 // Con una relación de 10 o más entre el tamaño mayor y el menor, el eje de clientes es logarítmico.
 const RELACION_PARA_EJE_LOGARITMICO = 10;
+
+// Indica si el eje de clientes es logarítmico para estos tamaños (ordenados de menor a mayor).
+export function ejeDeClientesLogaritmico(tamanos) {
+  return tamanos[tamanos.length - 1] / tamanos[0] >= RELACION_PARA_EJE_LOGARITMICO;
+}
 
 // Potencias de `factor` que cubren el intervalo [minimo, maximo], para un eje logarítmico.
 function marcasPorPotencias(minimo, maximo, factor) {
@@ -58,7 +63,7 @@ function marcasUnoDosCinco(minimo, maximo) {
 function ejeDeClientes(tamanos) {
   const minimo = tamanos[0];
   const maximo = tamanos[tamanos.length - 1];
-  const logaritmico = maximo / minimo >= RELACION_PARA_EJE_LOGARITMICO;
+  const logaritmico = ejeDeClientesLogaritmico(tamanos);
   const margen = Math.max((maximo - minimo) * 0.05, 0.5);
   const marcas = logaritmico ? marcasUnoDosCinco(minimo, maximo) : tamanos;
   return {
@@ -70,7 +75,7 @@ function ejeDeClientes(tamanos) {
       title: { display: true, text: "Clientes", color: TINTA_SUAVE, font: { family: FUENTE, size: TAMANO_TEXTO } },
       grid: { display: false },
       border: { color: EJE },
-      ticks: { color: TINTA_TENUE, font: { family: FUENTE, size: TAMANO_TEXTO }, maxRotation: 0, callback: (valor) => String(valor) },
+      ticks: { color: TINTA_SUAVE, font: { family: FUENTE, size: TAMANO_TEXTO }, maxRotation: 0, callback: (valor) => String(valor) },
       afterBuildTicks: (eje) => {
         eje.ticks = marcas.map((value) => ({ value }));
       },
@@ -84,7 +89,7 @@ function ejeDeValores(valores, definicion) {
     grid: { color: CUADRICULA, drawTicks: false },
     border: { display: false },
     ticks: {
-      color: TINTA_TENUE,
+      color: TINTA_SUAVE,
       font: { family: FUENTE, size: TAMANO_TEXTO },
       padding: 8,
       callback: (valor) => definicion.formatoEje(valor),
@@ -165,7 +170,7 @@ function complementoDeTramos(tamanos, logaritmico) {
       ctx.save();
       ctx.strokeStyle = EJE;
       ctx.lineWidth = 1;
-      ctx.fillStyle = TINTA_TENUE;
+      ctx.fillStyle = TINTA_SUAVE;
       ctx.font = `${TAMANO_TEXTO}px ${FUENTE}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "bottom";

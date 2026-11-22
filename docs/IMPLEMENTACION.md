@@ -449,7 +449,7 @@ Está escrita en HTML, CSS y JavaScript con módulos ES, sin frameworks ni paso 
 | `js/mapa.js` | Carga de Google Maps, marcadores y dibujo de la ruta |
 | `js/instancia.js` | Nombres de las ubicaciones y conversión desde y hacia el formato de la sección 5 |
 | `js/api.js` | Llamada a `POST /api/ejecuciones` y sus errores |
-| `js/resultados.js` | Nombres de los algoritmos, formato de los números, y recomendación, tabla y ruta de la página "Rutas" |
+| `js/resultados.js` | Nombres de los algoritmos, formato de los números, y resumen, recomendación, tabla y ruta de la página "Rutas" |
 | `experimentos.html` | Estructura de la página "Experimentos" |
 | `js/experimentos.js` | Estado de la página "Experimentos", métricas que se muestran y tabla resumen |
 | `js/agregacion.js` | Lectura del archivo de resultados, medianas por tamaño y algoritmo, y texto del CSV |
@@ -463,7 +463,9 @@ Página "Rutas":
 - **Ubicaciones:** cada clic en el mapa agrega una. La primera es el almacén (`ALM`) y las siguientes son los clientes (`C1`, `C2`…). El `id` depende de la posición en la lista: al eliminar una ubicación, las siguientes se renumeran. El nombre se puede editar y los marcadores se pueden arrastrar.
 - **Clientes al azar:** agrega la cantidad indicada dentro de la zona visible del mapa, para armar instancias medianas y grandes. Los puntos no distinguen tierra de agua.
 - **Resolver:** envía la instancia sin matriz, con `tipoCoordenadas` = `geograficas` y `unidadDistancia` = `metros`, junto con los algoritmos marcados.
-- **Resultados:** la recomendación con su motivo, la tabla comparativa (estado, costo en km, desviación, tiempo, memoria, operaciones y estados) y los mensajes de cada algoritmo. Al elegir una fila se dibuja esa ruta; por defecto se muestra la del algoritmo recomendado si completó y, si no, la de menor costo.
+- **Resultados:** primero, la distancia de la ruta dibujada y cuánto más larga es que la referencia; después, la recomendación con su motivo, la tabla comparativa y los mensajes de cada algoritmo. La tabla agrupa las columnas en "Resultado" (costo en km y desviación) y "Rendimiento" (tiempo, memoria, operaciones y estados). Al elegir una fila se dibuja esa ruta; por defecto se muestra la del algoritmo recomendado si completó y, si no, la de menor costo.
+- **Etiquetas de calidad:** "Óptimo" marca una ruta de Backtracking o Held-Karp que completó, o una aproximada cuyo costo iguala el óptimo que demostró un exacto (tolerancia de la sección 6); sin un exacto, ninguna ruta lo lleva. "hasta 2×" marca a Prim + DFS solo cuando el servidor confirma en su mensaje que se cumple la desigualdad triangular. Como la API no tiene un campo para la garantía, la página reconoce el comienzo de ese mensaje; si el texto cambia, la etiqueta deja de mostrarse.
+- **Distribución:** "Resolver" queda fijo al pie de la pantalla mientras el panel no entra completo en ella. En pantallas angostas el mapa va primero y, al resolver, la página baja hasta los resultados.
 - **Ruta:** segmentos rectos entre paradas consecutivas, con una flecha que indica el sentido. Cada marcador muestra además su lugar en el orden de visita.
 - **Archivos:** "Guardar" descarga la instancia en el formato de la sección 5, utilizable con `routeopt resolver`. "Cargar" abre una instancia con coordenadas geográficas; si trae matriz, se ignora y se avisa. "Exportar resultados" descarga la lista de resultados con el formato del modo `experimento`.
 - **Cambios:** mover, agregar o eliminar una ubicación descarta los resultados, porque ya no corresponden a la instancia. Cambiar un nombre los conserva.
@@ -475,11 +477,13 @@ Página "Experimentos":
 
 - **Archivo:** "Cargar resultados" abre un archivo del modo `experimento` (por ejemplo `resultados/final.json`) o uno exportado desde la página "Rutas". Se lee en el navegador, sin pasar por el servidor. Si no es válido, la página muestra el motivo y conserva lo que estaba cargado.
 - **Resumen:** los registros se agrupan por número de clientes y algoritmo. Cada valor es la mediana entre las instancias de ese tamaño que el algoritmo completó.
-- **Gráficas:** tiempo, memoria y operaciones, con el eje vertical logarítmico, y desviación de los dos aproximados, con el eje vertical lineal desde cero. Cada algoritmo tiene siempre el mismo color y su nombre junto al último punto de su línea, salvo que ahí tape otros datos; la leyenda los nombra a todos. El eje de clientes es logarítmico cuando el mayor tamaño es al menos 10 veces el menor. Las líneas verticales separan los tramos de la recomendación (sección 7). Al pasar el puntero se ven los valores de todos los algoritmos en ese tamaño y el motivo de los que no se ejecutaron.
+- **Gráficas:** tiempo, memoria y operaciones, con el eje vertical logarítmico, y desviación de los dos aproximados, con el eje vertical lineal desde cero. Cada algoritmo tiene siempre el mismo color y su nombre junto al último punto de su línea, salvo que ahí tape otros datos; la leyenda los nombra a todos. El eje de clientes es logarítmico cuando el mayor tamaño es al menos 10 veces el menor. Las líneas verticales separan los tramos de la recomendación (sección 7). El subtítulo de cada gráfica indica qué ejes son logarítmicos para el archivo cargado. Al pasar el puntero se ven los valores de todos los algoritmos en ese tamaño y el motivo de los que no se ejecutaron.
 - **Desviación:** la línea se corta donde cambia la referencia (del óptimo a la mejor ruta encontrada), porque los valores de uno y otro lado no son comparables.
 - **Tabla:** una fila por tamaño, con su tramo y su referencia, y una columna por algoritmo. Se elige la métrica que muestra. Se resalta la celda del algoritmo recomendado para cada tramo; un algoritmo que no se ejecutó muestra el motivo, por ejemplo "Límite excedido".
 - **Exportar:** cada gráfica como imagen PNG, a doble resolución y con fondo blanco. El título no forma parte de la imagen: en el informe va como pie de figura. La tabla, con todas las métricas, se exporta en CSV (UTF-8, coma como separador y punto decimal), con una línea por tamaño y algoritmo.
 - **Colores:** los cuatro se comprobaron con un validador de paletas para las formas más comunes de daltonismo. Dos contrastan poco con el fondo blanco, por eso cada línea lleva su nombre y los valores están en la tabla.
+
+En las dos páginas, cada color de la interfaz tiene un solo significado: azul para las acciones y el algoritmo recomendado (también la celda resaltada de la tabla resumen), naranja para la ruta dibujada en el mapa y tinta para el almacén. Los colores de texto tienen al menos 4.5:1 de contraste; están definidos como variables al comienzo de `web/css/estilos.css`.
 
 ### `POST /api/ejecuciones`
 
