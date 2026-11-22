@@ -55,7 +55,7 @@ Solo acepta conexiones de la misma computadora. `--puerto 9000` usa otro puerto 
 **3. Abrir `http://127.0.0.1:8080` en el navegador.**
 
 - Hacer clic en el mapa para colocar el almacén y luego los clientes. Los marcadores se pueden arrastrar, y cada ubicación se puede renombrar o eliminar desde la lista.
-- «Agregar» coloca clientes al azar en la zona visible, para probar instancias medianas y grandes.
+- «Agregar clientes» coloca la cantidad indicada al azar en la zona visible, para probar instancias medianas y grandes.
 - «Resolver» ejecuta los algoritmos marcados y muestra la recomendación, la tabla comparativa y la ruta sobre el mapa. Al elegir otra fila de la tabla se muestra la ruta de ese algoritmo.
 - «Guardar» descarga la instancia como JSON; ese archivo también sirve para `routeopt resolver`. «Cargar…» abre una instancia guardada, por ejemplo `data\instancias\reales\ejemplo_lima_n5.json`.
 - «Exportar resultados (JSON)» descarga los resultados mostrados.

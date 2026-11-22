@@ -18,7 +18,7 @@
     </nav>
   </header>
 
-  <main class="pagina">
+  <main class="pagina pagina--mapa">
     <aside class="panel">
       <section class="bloque">
         <h2>Instancia</h2>
@@ -34,16 +34,17 @@
         <input id="archivo" type="file" accept=".json,application/json" hidden>
       </section>
 
-      <section class="bloque">
+      <section class="bloque bloque--ubicaciones">
         <h2>Ubicaciones <span id="conteo" class="conteo"></span></h2>
         <p id="ayuda-ubicaciones" class="ayuda"></p>
         <ol id="lista-ubicaciones" class="ubicaciones"></ol>
         <div class="azar">
-          <label for="cantidad-azar">Agregar clientes al azar en la zona visible</label>
           <div class="azar__controles">
-            <input id="cantidad-azar" type="number" min="1" value="10">
-            <button id="agregar-azar" type="button">Agregar</button>
+            <label for="cantidad-azar" class="solo-lectores">Cantidad de clientes</label>
+            <input id="cantidad-azar" type="number" min="1" value="10" aria-describedby="nota-azar">
+            <button id="agregar-azar" type="button">Agregar clientes</button>
           </div>
+          <p id="nota-azar" class="ayuda">Se colocan al azar en la zona visible del mapa.</p>
         </div>
       </section>
 
@@ -78,6 +79,12 @@
           <button id="exportar" type="button">Exportar resultados (JSON)</button>
         </div>
       </section>
+
+      <!-- Solo se ve sin resultados ni mensajes (ver estilos.css). -->
+      <p class="ayuda resultados-vacio">
+        Al resolver, aquí aparecen la distancia de la ruta, la recomendación y la comparación de los
+        algoritmos.
+      </p>
     </div>
   </main>
 
