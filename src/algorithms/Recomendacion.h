@@ -1,7 +1,6 @@
 #pragma once
 
-// Recomendación de un algoritmo según el tamaño de la instancia (ver docs/IMPLEMENTACION.md,
-// sección 7).
+// Recomendación de un algoritmo según el tamaño de la instancia.
 
 #include <cstddef>
 #include <string>

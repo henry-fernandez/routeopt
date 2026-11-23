@@ -1,6 +1,6 @@
 #pragma once
 
-// Interfaz de línea de comandos de routeopt (ver docs/IMPLEMENTACION.md, sección 9).
+// Interfaz de línea de comandos de routeopt.
 //
 // Vive en la biblioteca, separada de main.cpp, para poder probarla directamente: recibe los
 // argumentos y los flujos de salida en lugar de usar argv, std::cout y std::cerr.

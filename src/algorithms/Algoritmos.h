@@ -1,6 +1,6 @@
 #pragma once
 
-// Algoritmos para el TSP con almacén fijo (ver docs/IMPLEMENTACION.md, sección 7).
+// Algoritmos para el TSP con almacén fijo.
 //
 // Cada algoritmo recibe un grafo ya validado y devuelve una SolucionAlgoritmo: la ruta y sus
 // contadores. El envoltorio ejecutarAlgoritmo() es el único punto que aplica los límites, valida la

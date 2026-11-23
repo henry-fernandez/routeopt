@@ -4,9 +4,8 @@
 
 import { ALGORITMOS } from "./resultados.js";
 
-// Tramos de tamaño de la recomendación (docs/IMPLEMENTACION.md, sección 7). Los límites deben
-// coincidir con kMaxClientesPequena (src/algorithms/Recomendacion.h) y kMaxClientesHeldKarp
-// (src/algorithms/Algoritmos.h).
+// Tramos de tamaño de la recomendación. Los límites deben coincidir con kMaxClientesPequena
+// (src/algorithms/Recomendacion.h) y kMaxClientesHeldKarp (src/algorithms/Algoritmos.h).
 export const TRAMOS = [
   { clave: "pequena", nombre: "Pequeñas", maxClientes: 10, recomendado: "Backtracking" },
   { clave: "mediana", nombre: "Medianas", maxClientes: 20, recomendado: "HeldKarp" },

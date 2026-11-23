@@ -329,10 +329,9 @@ void probarSalidaDeResultados() {
     completado.costoTotal = 30.6899;
     completado.metricas = Metricas{0.012, 512, 48, 12};
 
-    // Mismo formato y orden de campos que el ejemplo de docs/IMPLEMENTACION.md (sección 9); los
-    // valores de esta prueba son ilustrativos.
-    COMPROBAR(resultadoAJson(completado, "piloto_n3_s42").dump() ==
-              R"({"instancia":"piloto_n3_s42","algoritmo":"HeldKarp","estado":"Completado",)"
+    // Formato y orden de campos de la salida JSON; los valores de esta prueba son ilustrativos.
+    COMPROBAR(resultadoAJson(completado, "ejemplo_n3").dump() ==
+              R"({"instancia":"ejemplo_n3","algoritmo":"HeldKarp","estado":"Completado",)"
               R"("ruta":[0,1,3,2,0],"costoTotal":30.6899,)"
               R"("metricas":{"tiempoMs":0.012,"memoriaBytes":512,"operaciones":48,"estadosProcesados":12},)"
               R"("mensaje":null})");

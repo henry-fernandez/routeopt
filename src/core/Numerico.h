@@ -1,6 +1,6 @@
 #pragma once
 
-// Comparaciones numéricas con tolerancia (ver docs/IMPLEMENTACION.md, sección 6).
+// Comparaciones numéricas con tolerancia.
 // Los double acumulan pequeños errores de redondeo, por eso no se compara con ==.
 
 namespace routeopt {

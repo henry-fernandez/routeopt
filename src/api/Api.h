@@ -1,6 +1,6 @@
 #pragma once
 
-// Lógica de la API HTTP (ver docs/IMPLEMENTACION.md, sección 11).
+// Lógica de la API HTTP.
 //
 // No depende de la biblioteca HTTP: recibe el cuerpo de la solicitud como texto y devuelve el código
 // de estado y el cuerpo de la respuesta. Así se puede probar directamente, sin abrir un puerto.
@@ -16,12 +16,12 @@ struct RespuestaApi {
 };
 
 // POST /api/ejecuciones. El cuerpo es un objeto JSON con:
-//   - "instancia": una instancia en el formato de entrada (sección 5);
+//   - "instancia": una instancia con el mismo formato que los archivos de entrada;
 //   - "algoritmos": opcional, lista de nombres (backtracking, heldkarp, primdfs, nearest). Si falta,
 //     se ejecutan los cuatro.
 //
 // Respuesta 200: {"instancia", "clientes", "recomendacion", "resultados"}, donde cada resultado es
-// un registro de experimento (sección 9) medido una sola vez.
+// un registro de experimento (RegistroExperimento) medido una sola vez.
 // Respuesta 400: {"errores": [...]} con todos los problemas de la solicitud.
 // Respuesta 500: {"errores": [...]} ante un fallo inesperado.
 // Nunca lanza excepciones.

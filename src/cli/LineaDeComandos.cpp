@@ -397,7 +397,7 @@ int modoGenerar(const ArgumentosModo& argumentos, std::ostream& salida) {
     const std::uint64_t semilla = leerEntero(opcionObligatoria(argumentos, "--semilla"), "--semilla", 0);
     const std::string rutaSalida = opcionObligatoria(argumentos, "--salida");
 
-    // El id de la instancia es el nombre del archivo sin extensión: piloto_n05_s1.json -> piloto_n05_s1.
+    // El id de la instancia es el nombre del archivo sin extensión: final_n0005_s1.json -> final_n0005_s1.
     const std::string id = std::filesystem::path(rutaSalida).stem().string();
     if (id.empty()) {
         throw ErrorUso("--salida debe terminar en un nombre de archivo");

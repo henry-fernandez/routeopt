@@ -1,4 +1,4 @@
-// Llamadas a la API del servidor de RouteOpt (docs/IMPLEMENTACION.md, sección 11).
+// Llamadas a la API del servidor de RouteOpt.
 
 // Error de una llamada a la API. `errores` es la lista de mensajes para mostrar al usuario.
 export class ErrorApi extends Error {

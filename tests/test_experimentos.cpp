@@ -57,7 +57,7 @@ void probarGenerador() {
     }
 
     // Valores fijos de la semilla 1, verificados con una implementación independiente de mt19937_64.
-    // Si cambian, las instancias piloto ya no se podrían reproducir.
+    // Si cambian, las instancias de data/instancias/final/ ya no se podrían reproducir.
     const std::vector<std::vector<double>> esperadas{{695, 793}, {11, 502}, {114, 861},
                                                      {559, 4},   {212, 609}, {894, 435}};
     for (std::size_t i = 0; i < esperadas.size(); ++i) {

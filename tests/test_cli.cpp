@@ -234,18 +234,18 @@ void probarErroresDeArchivo() {
 }
 
 void probarGenerar() {
-    const std::string archivo = kDirTemporal + "piloto_n05_s1.json";
+    const std::string archivo = kDirTemporal + "final_n0005_s1.json";
     std::filesystem::remove(archivo);
     const std::vector<std::string> argumentos{"generar", "--clientes", "5", "--semilla", "1", "--salida", archivo};
 
     const Ejecucion e = ejecutar(argumentos);
     COMPROBAR(e.codigo == kSalidaExito);
     COMPROBAR(e.errores.empty());
-    COMPROBAR(contiene(e.salida, "Instancia piloto_n05_s1 generada (5 clientes, semilla 1)"));
+    COMPROBAR(contiene(e.salida, "Instancia final_n0005_s1 generada (5 clientes, semilla 1)"));
 
     // El id es el nombre del archivo; la matriz no se guarda porque se recalcula al cargar.
     const Instancia instancia = cargarInstancia(archivo);
-    COMPROBAR(instancia.id == "piloto_n05_s1");
+    COMPROBAR(instancia.id == "final_n0005_s1");
     COMPROBAR(instancia.grafo.numClientes() == 5);
     COMPROBAR(instancia.semilla && *instancia.semilla == 1);
     const std::string contenido = leerArchivoTexto(archivo);

@@ -1,8 +1,7 @@
 #pragma once
 
-// Servidor HTTP local de RouteOpt (ver docs/IMPLEMENTACION.md, sección 11): atiende la API y
-// entrega los archivos de la interfaz web. Es una capa delgada sobre cpp-httplib; la lógica de la
-// API está en api/Api.
+// Servidor HTTP local de RouteOpt: atiende la API y entrega los archivos de la interfaz web. Es
+// una capa delgada sobre cpp-httplib; la lógica de la API está en api/Api.
 
 #include <iosfwd>
 #include <string>

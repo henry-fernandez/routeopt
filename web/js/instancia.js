@@ -1,5 +1,5 @@
 // Instancias del mapa: cómo se nombran las ubicaciones y cómo se convierten desde y hacia el
-// formato JSON de RouteOpt (docs/IMPLEMENTACION.md, sección 5).
+// formato JSON de RouteOpt.
 //
 // En la página, una ubicación es {latitud, longitud, nombre}. `nombre` vale null mientras el
 // usuario no escriba uno; en ese caso se muestra el nombre por defecto de su posición.

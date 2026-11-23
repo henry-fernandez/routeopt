@@ -18,7 +18,7 @@ using prueba::contiene;
 
 namespace {
 
-// Instancia de ejemplo de docs/IMPLEMENTACION.md (sección 5): almacén y 3 clientes.
+// La instancia de data/instancias/ejemplo_n3.json: almacén y 3 clientes.
 Instancia instanciaEjemploN3() {
     Instancia instancia;
     instancia.id = "ejemplo_n3";

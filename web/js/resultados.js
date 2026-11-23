@@ -1,6 +1,7 @@
 // Presentación de los resultados de la API en la página "Rutas": resumen de la ruta mostrada,
-// recomendación, tabla comparativa y orden de visita. También reúne lo que comparten las dos páginas: los nombres de los algoritmos,
-// el formato de los números y la creación de elementos. Estas funciones no guardan estado.
+// recomendación, tabla comparativa y orden de visita. También reúne lo que comparten las dos
+// páginas: los nombres de los algoritmos, el formato de los números y la creación de elementos.
+// Estas funciones no guardan estado.
 
 import { idDeUbicacion, nombrePorDefecto } from "./instancia.js";
 
@@ -31,7 +32,7 @@ const EXACTOS = new Set(["Backtracking", "HeldKarp"]);
 // nunca aparece sin la garantía.
 const MENSAJE_CON_GARANTIA = "Se cumple la desigualdad triangular";
 
-// La misma tolerancia que usa el servidor para comparar costos (docs/IMPLEMENTACION.md, sección 6).
+// La misma tolerancia que usa el servidor para comparar costos (src/core/Numerico.cpp).
 function casiIguales(a, b) {
   return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 }

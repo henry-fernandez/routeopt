@@ -11,19 +11,17 @@ El problema es una variante del Problema del Viajante (TSP): un vehículo parte 
 
 El motor está escrito en C++17, con CMake y CTest, y guarda instancias y resultados en JSON. Un servidor HTTP local en C++ entrega la interfaz web (HTML, CSS y JavaScript), con el mapa de Google Maps y gráficas de Chart.js. Es un monolito modular: el motor algorítmico no depende de la interfaz web ni de los servicios geográficos.
 
-## Estado
-
-La etapa final está completa:
+## Funcionalidades
 
 - Ejecutable `routeopt` con los modos `resolver`, `experimento`, `generar` y `servidor`: los cuatro algoritmos, la recomendación según el número de clientes y las distancias en línea recta entre coordenadas geográficas.
 - Servidor HTTP local, API e interfaz web con Google Maps y gráficas de los experimentos.
-- Experimentos con sus resultados: piloto (24 instancias), final (42 instancias de 5 a 1000 clientes) y reales (4 instancias de Lima y Callao).
+- Experimentos con sus resultados: final (42 instancias de 5 a 1000 clientes) y reales (4 instancias de Lima y Callao).
 
 El motor, la línea de comandos, el servidor y la API tienen 12 pruebas automáticas. La interfaz web se verificó a mano en el navegador.
 
 ## Ejecución
 
-`03 Programa.rar` contiene la carpeta `RouteOpt`, con el código, los datos, los resultados, la interfaz web y el ejecutable ya compilado (`build\routeopt.exe`). Ese ejecutable está enlazado de forma estática: funciona en Windows 10 u 11 sin instalar MSYS2. Si se parte del repositorio, primero hay que [compilar el proyecto](#compilación).
+`Programa.rar` contiene la carpeta `RouteOpt`, con el código, los datos, los resultados, la interfaz web y el ejecutable ya compilado (`build\routeopt.exe`). Ese ejecutable está enlazado de forma estática: funciona en Windows 10 u 11 sin instalar MSYS2. Si se parte del repositorio, primero hay que [compilar el proyecto](#compilación).
 
 Abrir una terminal (PowerShell o símbolo del sistema) en la carpeta `RouteOpt`, o en la raíz del repositorio: la que contiene `CMakeLists.txt`. Los comandos de esta sección se ejecutan desde ahí, porque las rutas de los ejemplos son relativas a esa carpeta. Si se copia el ejecutable a otro lugar, hay que copiar también `data\`, `web\` y `resultados\`, con la misma organización.
 
@@ -31,7 +29,7 @@ Abrir una terminal (PowerShell o símbolo del sistema) en la carpeta `RouteOpt`,
 
 La interfaz muestra un mapa de Google para elegir el almacén y los clientes, y compara los algoritmos sobre esos puntos. Necesita conexión a Internet y una clave de Google Maps Platform.
 
-**1. Configurar la clave (una sola vez).** La copia entregada ya trae `web\config.js` con la clave, así que este paso se omite. Si se parte del repositorio, crear ese archivo a partir de la plantilla `web\config.ejemplo.js` y reemplazar `PEGAR_AQUI_LA_CLAVE` por la clave. `web\config.js` no se sube al repositorio.
+**1. Configurar la clave (una sola vez).** `Programa.rar` ya trae `web\config.js` con la clave, así que este paso se omite. El repositorio no incluye ese archivo, porque contiene la clave: hay que crearlo a partir de la plantilla `web\config.ejemplo.js` y reemplazar `PEGAR_AQUI_LA_CLAVE` por la clave.
 
 ```
 copy web\config.ejemplo.js web\config.js
@@ -66,10 +64,10 @@ Las distancias son en línea recta entre los puntos, no por calles, y la ruta se
 
 Con el servidor en marcha, el enlace «Experimentos» de la cabecera abre `http://127.0.0.1:8080/experimentos.html`. Esta página no necesita Internet ni la clave de Google Maps.
 
-1. «Cargar resultados…» abre un archivo de resultados, por ejemplo `resultados\final.json`. También sirven `resultados\reales.json`, `resultados\piloto.json` y los archivos de «Exportar resultados (JSON)».
+1. «Cargar resultados…» abre un archivo de resultados, por ejemplo `resultados\final.json`. También sirven `resultados\reales.json` y los archivos de «Exportar resultados (JSON)».
 2. La página muestra cuatro gráficas según el número de clientes: tiempo, memoria, operaciones y desviación de los algoritmos aproximados. Cada punto es la mediana entre las instancias de ese tamaño; al pasar el puntero se ven los valores.
 3. Debajo, la tabla resumen muestra la métrica elegida y resalta el algoritmo recomendado para cada grupo de tamaños.
-4. «Descargar imagen (PNG)» guarda una gráfica para el informe, y «Exportar todas las métricas (CSV)» guarda la tabla completa.
+4. «Descargar imagen (PNG)» guarda la gráfica correspondiente, y «Exportar todas las métricas (CSV)» guarda la tabla completa.
 
 ### Resolver una instancia
 
@@ -123,14 +121,12 @@ Crea un almacén y 10 clientes con coordenadas al azar, y en este ejemplo lo gua
 ### Ejecutar un experimento
 
 ```
-build\routeopt experimento data\instancias\piloto --salida resultados\piloto.json
 build\routeopt experimento data\instancias\final --salida resultados\final.json
 build\routeopt experimento data\instancias\reales --salida resultados\reales.json
 ```
 
 Cada comando ejecuta los cuatro algoritmos sobre todas las instancias de la carpeta y mide 5 veces el tiempo de cada uno (`--repeticiones` cambia ese número). Muestra una tabla con la desviación de cada ruta respecto de una referencia: el óptimo, si Backtracking o Held-Karp terminó, o la mejor ruta encontrada.
 
-- `data\instancias\piloto`: 24 instancias de 5 a 18 clientes. Tarda unos segundos.
 - `data\instancias\final`: 42 instancias generadas, de 5 a 1000 clientes. Tarda alrededor de medio minuto. Con más de 12 clientes Backtracking aparece como `LimiteExcedido`, y con más de 20 también Held-Karp; solo en este último caso la referencia es la mejor ruta encontrada, porque ningún algoritmo exacto terminó.
 - `data\instancias\reales`: 4 instancias con coordenadas de distritos de Lima y Callao.
 

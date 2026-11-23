@@ -1,6 +1,6 @@
 #pragma once
 
-// Formato de entrada JSON de instancias (ver docs/IMPLEMENTACION.md, sección 5).
+// Formato de entrada JSON de instancias.
 
 #include <stdexcept>
 #include <string>

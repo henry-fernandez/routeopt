@@ -1,8 +1,7 @@
 #pragma once
 
 // Experimentos: ejecuta los cuatro algoritmos sobre varias instancias, repite las mediciones de
-// tiempo y compara la calidad de cada ruta con una referencia (ver docs/IMPLEMENTACION.md,
-// secciones 9 y 10).
+// tiempo y compara la calidad de cada ruta con una referencia.
 
 #include <cstddef>
 #include <optional>
