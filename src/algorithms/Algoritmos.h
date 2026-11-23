@@ -1,14 +1,16 @@
 #pragma once
 
-// Algoritmos para el TSP con almacén fijo (ver docs/IMPLEMENTACION.md, sección 7).
+// Algoritmos para el TSP con almacén fijo.
 //
 // Cada algoritmo recibe un grafo ya validado y devuelve una SolucionAlgoritmo: la ruta y sus
-// contadores. El envoltorio ejecutarAlgoritmo() es el único punto que mide el tiempo, aplica los
-// límites, valida la ruta y calcula el costo con la función compartida, y devuelve un Resultado.
+// contadores. El envoltorio ejecutarAlgoritmo() es el único punto que aplica los límites, valida la
+// ruta y calcula el costo con la función compartida, y devuelve un Resultado. El tiempo se mide con
+// un cronómetro común a ejecutarAlgoritmo() y a medirTiempoMs().
 
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "core/Modelo.h"
@@ -23,6 +25,16 @@ constexpr std::size_t kMaxClientesHeldKarp = 20;
 // compartida aunque esté en la cabecera.
 inline const std::vector<Algoritmo> kTodosLosAlgoritmos{Algoritmo::Backtracking, Algoritmo::HeldKarp,
                                                         Algoritmo::PrimDfs, Algoritmo::NearestNeighbor};
+
+// Nombre de un algoritmo en la línea de comandos y en la API: backtracking, heldkarp, primdfs o
+// nearest, en minúsculas. Devuelve nullopt si el nombre no corresponde a ninguno.
+inline std::optional<Algoritmo> algoritmoDesdeNombre(const std::string& nombre) {
+    if (nombre == "backtracking") return Algoritmo::Backtracking;
+    if (nombre == "heldkarp") return Algoritmo::HeldKarp;
+    if (nombre == "primdfs") return Algoritmo::PrimDfs;
+    if (nombre == "nearest") return Algoritmo::NearestNeighbor;
+    return std::nullopt;
+}
 
 struct SolucionAlgoritmo {
     std::vector<int> ruta;                           // Empieza y termina en el almacén (0).
@@ -50,5 +62,12 @@ SolucionAlgoritmo resolverNearestNeighbor(const Grafo& grafo);
 
 // Ejecuta el algoritmo indicado y arma el Resultado completo (estado, ruta, costo, métricas, mensaje).
 Resultado ejecutarAlgoritmo(Algoritmo algoritmo, const Grafo& grafo);
+
+// Vuelve a ejecutar el algoritmo y devuelve solo su tiempo en milisegundos, medido igual que en
+// ejecutarAlgoritmo(). No valida el grafo, no aplica límites ni comprueba la simetría o la
+// desigualdad triangular: solo debe llamarse después de que ejecutarAlgoritmo() haya terminado con
+// estado Completado sobre el mismo grafo. Sirve para repetir mediciones sin repetir esas
+// comprobaciones, que en instancias grandes cuestan mucho más que el propio algoritmo.
+double medirTiempoMs(Algoritmo algoritmo, const Grafo& grafo);
 
 }  // namespace routeopt

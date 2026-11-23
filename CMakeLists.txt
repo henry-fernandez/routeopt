@@ -36,13 +36,24 @@ add_library(routeopt_lib STATIC
     src/algorithms/PrimDfs.cpp
     src/algorithms/NearestNeighbor.cpp
     src/algorithms/Ejecucion.cpp
+    src/algorithms/Recomendacion.cpp
     src/experiments/Generador.cpp
     src/experiments/Experimento.cpp
+    src/api/Api.cpp
+    src/api/Servidor.cpp
     src/cli/LineaDeComandos.cpp
 )
 target_include_directories(routeopt_lib PUBLIC src)
-# nlohmann/json se marca como SYSTEM para no mezclar sus avisos con los nuestros.
+# nlohmann/json y cpp-httplib se marcan como SYSTEM para no mezclar sus avisos con los nuestros.
 target_include_directories(routeopt_lib SYSTEM PUBLIC external)
+
+# El servidor HTTP (cpp-httplib) atiende las solicitudes en varios hilos y, en Windows, usa la
+# biblioteca de sockets del sistema.
+find_package(Threads REQUIRED)
+target_link_libraries(routeopt_lib PUBLIC Threads::Threads)
+if(WIN32)
+    target_link_libraries(routeopt_lib PUBLIC ws2_32)
+endif()
 
 # Programa de línea de comandos.
 add_executable(routeopt src/main.cpp)
@@ -67,8 +78,13 @@ agregar_prueba(test_validacion)
 agregar_prueba(test_json)
 agregar_prueba(test_exactos)
 agregar_prueba(test_aproximados)
+agregar_prueba(test_recomendacion)
 agregar_prueba(test_experimentos)
 agregar_prueba(test_cli)
+agregar_prueba(test_api)
+agregar_prueba(test_servidor)
+# test_servidor abre un puerto local: si algo quedara esperando, la prueba falla en lugar de colgarse.
+set_tests_properties(test_servidor PROPERTIES TIMEOUT 60)
 
 # Pruebas del ejecutable real (pasan según el código de salida).
 add_test(NAME routeopt_resolver

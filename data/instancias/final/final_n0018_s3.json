@@ -1,0 +1,160 @@
+{
+  "id": "final_n0018_s3",
+  "unidadDistancia": "unidades",
+  "tipoCoordenadas": "cartesianas",
+  "semilla": 3,
+  "ubicaciones": [
+    {
+      "id": "ALM",
+      "nombre": "Almacén central",
+      "coordenadas": {
+        "x": 216.0,
+        "y": 276.0
+      }
+    },
+    {
+      "id": "C1",
+      "nombre": "Cliente 1",
+      "coordenadas": {
+        "x": 691.0,
+        "y": 282.0
+      }
+    },
+    {
+      "id": "C2",
+      "nombre": "Cliente 2",
+      "coordenadas": {
+        "x": 628.0,
+        "y": 111.0
+      }
+    },
+    {
+      "id": "C3",
+      "nombre": "Cliente 3",
+      "coordenadas": {
+        "x": 999.0,
+        "y": 490.0
+      }
+    },
+    {
+      "id": "C4",
+      "nombre": "Cliente 4",
+      "coordenadas": {
+        "x": 876.0,
+        "y": 703.0
+      }
+    },
+    {
+      "id": "C5",
+      "nombre": "Cliente 5",
+      "coordenadas": {
+        "x": 242.0,
+        "y": 230.0
+      }
+    },
+    {
+      "id": "C6",
+      "nombre": "Cliente 6",
+      "coordenadas": {
+        "x": 821.0,
+        "y": 374.0
+      }
+    },
+    {
+      "id": "C7",
+      "nombre": "Cliente 7",
+      "coordenadas": {
+        "x": 168.0,
+        "y": 91.0
+      }
+    },
+    {
+      "id": "C8",
+      "nombre": "Cliente 8",
+      "coordenadas": {
+        "x": 252.0,
+        "y": 909.0
+      }
+    },
+    {
+      "id": "C9",
+      "nombre": "Cliente 9",
+      "coordenadas": {
+        "x": 201.0,
+        "y": 293.0
+      }
+    },
+    {
+      "id": "C10",
+      "nombre": "Cliente 10",
+      "coordenadas": {
+        "x": 481.0,
+        "y": 591.0
+      }
+    },
+    {
+      "id": "C11",
+      "nombre": "Cliente 11",
+      "coordenadas": {
+        "x": 460.0,
+        "y": 415.0
+      }
+    },
+    {
+      "id": "C12",
+      "nombre": "Cliente 12",
+      "coordenadas": {
+        "x": 400.0,
+        "y": 978.0
+      }
+    },
+    {
+      "id": "C13",
+      "nombre": "Cliente 13",
+      "coordenadas": {
+        "x": 43.0,
+        "y": 627.0
+      }
+    },
+    {
+      "id": "C14",
+      "nombre": "Cliente 14",
+      "coordenadas": {
+        "x": 673.0,
+        "y": 417.0
+      }
+    },
+    {
+      "id": "C15",
+      "nombre": "Cliente 15",
+      "coordenadas": {
+        "x": 941.0,
+        "y": 91.0
+      }
+    },
+    {
+      "id": "C16",
+      "nombre": "Cliente 16",
+      "coordenadas": {
+        "x": 847.0,
+        "y": 862.0
+      }
+    },
+    {
+      "id": "C17",
+      "nombre": "Cliente 17",
+      "coordenadas": {
+        "x": 215.0,
+        "y": 254.0
+      }
+    },
+    {
+      "id": "C18",
+      "nombre": "Cliente 18",
+      "coordenadas": {
+        "x": 10.0,
+        "y": 51.0
+      }
+    }
+  ]
+}

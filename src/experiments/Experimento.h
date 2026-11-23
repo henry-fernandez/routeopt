@@ -1,14 +1,14 @@
 #pragma once
 
 // Experimentos: ejecuta los cuatro algoritmos sobre varias instancias, repite las mediciones de
-// tiempo y compara la calidad de cada ruta con una referencia (ver docs/IMPLEMENTACION.md,
-// secciones 9 y 10).
+// tiempo y compara la calidad de cada ruta con una referencia.
 
 #include <cstddef>
 #include <optional>
 #include <string>
 #include <vector>
 
+#include "algorithms/Algoritmos.h"  // Por kTodosLosAlgoritmos.
 #include "core/Modelo.h"
 
 namespace routeopt {
@@ -28,15 +28,17 @@ struct RegistroExperimento {
 // cantidad es par. A diferencia del promedio, no la distorsiona una medición aislada muy lenta.
 double mediana(std::vector<double> valores);
 
-// Ejecuta los cuatro algoritmos sobre cada instancia, en el orden recibido. Cada algoritmo que se
-// ejecuta se repite `repeticiones` veces y se guarda la mediana del tiempo; la ruta, el costo y las
-// demás métricas no cambian entre repeticiones porque los algoritmos son deterministas.
+// Ejecuta los algoritmos indicados (por defecto, los cuatro) sobre cada instancia, en el orden
+// recibido. Cada algoritmo que se ejecuta se repite `repeticiones` veces y se guarda la mediana del
+// tiempo; la ruta, el costo y las demás métricas no cambian entre repeticiones porque los
+// algoritmos son deterministas.
 //
-// Referencia de cada instancia: el costo óptimo si Backtracking o Held-Karp terminó ("optimo");
-// si no, el menor costo encontrado ("mejorConocida"). La desviación no se calcula si la referencia
-// es 0. Si Backtracking y Held-Karp terminan con costos distintos lanza std::runtime_error, porque
-// indicaría un error en un algoritmo exacto.
+// Referencia de cada instancia, entre los algoritmos indicados: el costo óptimo si Backtracking o
+// Held-Karp terminó ("optimo"); si no, el menor costo encontrado ("mejorConocida"). La desviación
+// no se calcula si la referencia es 0. Si Backtracking y Held-Karp terminan con costos distintos
+// lanza std::runtime_error, porque indicaría un error en un algoritmo exacto.
 std::vector<RegistroExperimento> ejecutarExperimento(const std::vector<Instancia>& instancias,
-                                                     std::size_t repeticiones);
+                                                     std::size_t repeticiones,
+                                                     const std::vector<Algoritmo>& algoritmos = kTodosLosAlgoritmos);
 
 }  // namespace routeopt

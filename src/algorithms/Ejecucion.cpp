@@ -1,5 +1,8 @@
 // Envoltorio común de los algoritmos: único punto donde se aplican los límites, se mide el tiempo,
 // se valida la ruta y se calcula su costo con la función compartida.
+//
+// medirTiempoMs() repite solo la medición, sin esas comprobaciones, para las repeticiones de los
+// experimentos.
 
 #include <chrono>
 #include <exception>
@@ -27,11 +30,42 @@ Resultado limiteExcedido(Algoritmo algoritmo, std::size_t clientes, std::size_t 
                            aTexto(algoritmo) + " es " + std::to_string(maximo));
 }
 
+// Ejecuta el algoritmo y deja en `tiempoMs` lo que tardó. Es el único cronómetro del sistema: solo
+// la llamada al algoritmo queda dentro de la medición.
+SolucionAlgoritmo resolverCronometrado(Algoritmo algoritmo, const Grafo& grafo, double& tiempoMs) {
+    SolucionAlgoritmo solucion;
+    const auto inicio = std::chrono::steady_clock::now();
+    switch (algoritmo) {
+        case Algoritmo::Backtracking:
+            solucion = resolverBacktracking(grafo);
+            break;
+        case Algoritmo::HeldKarp:
+            solucion = resolverHeldKarp(grafo);
+            break;
+        case Algoritmo::PrimDfs:
+            solucion = resolverPrimDfs(grafo);
+            break;
+        case Algoritmo::NearestNeighbor:
+            solucion = resolverNearestNeighbor(grafo);
+            break;
+    }
+    const auto fin = std::chrono::steady_clock::now();
+    // Diferencia entre los dos instantes, en milisegundos con decimales.
+    tiempoMs = std::chrono::duration<double, std::milli>(fin - inicio).count();
+    return solucion;
+}
+
 }  // namespace
+
+double medirTiempoMs(Algoritmo algoritmo, const Grafo& grafo) {
+    double tiempoMs = 0.0;
+    resolverCronometrado(algoritmo, grafo, tiempoMs);
+    return tiempoMs;
+}
 
 Resultado ejecutarAlgoritmo(Algoritmo algoritmo, const Grafo& grafo) {
     // Normalmente la carga de la instancia ya validó el grafo; se repite por si llega por otra vía
-    // (las pruebas o la futura API).
+    // (las pruebas o la API).
     const std::vector<std::string> errores = validarGrafo(grafo);
     if (!errores.empty()) {
         return sinEjecutar(algoritmo, Estado::Error, "Grafo inválido: " + errores.front());
@@ -62,28 +96,10 @@ Resultado ejecutarAlgoritmo(Algoritmo algoritmo, const Grafo& grafo) {
         }
     }
 
-    // Solo la llamada al algoritmo queda dentro del cronómetro.
     SolucionAlgoritmo solucion;
     double tiempoMs = 0.0;
     try {
-        const auto inicio = std::chrono::steady_clock::now();
-        switch (algoritmo) {
-            case Algoritmo::Backtracking:
-                solucion = resolverBacktracking(grafo);
-                break;
-            case Algoritmo::HeldKarp:
-                solucion = resolverHeldKarp(grafo);
-                break;
-            case Algoritmo::PrimDfs:
-                solucion = resolverPrimDfs(grafo);
-                break;
-            case Algoritmo::NearestNeighbor:
-                solucion = resolverNearestNeighbor(grafo);
-                break;
-        }
-        const auto fin = std::chrono::steady_clock::now();
-        // Diferencia entre los dos instantes, en milisegundos con decimales.
-        tiempoMs = std::chrono::duration<double, std::milli>(fin - inicio).count();
+        solucion = resolverCronometrado(algoritmo, grafo, tiempoMs);
     } catch (const std::exception& error) {
         // Por ejemplo, falta de memoria en una tabla de Held-Karp muy grande.
         return sinEjecutar(algoritmo, Estado::Error, std::string("Fallo durante la ejecución: ") + error.what());

@@ -100,6 +100,11 @@ std::vector<Ubicacion> leerUbicaciones(const json& valor, std::vector<std::strin
     return ubicaciones;
 }
 
+// Las distancias entre coordenadas geográficas solo se calculan en estas dos unidades.
+bool unidadPermiteDistanciasGeograficas(const std::string& unidad) {
+    return unidad == "metros" || unidad == "kilometros";
+}
+
 std::vector<std::vector<double>> leerMatriz(const json& valor, std::vector<std::string>& errores) {
     std::vector<std::vector<double>> matriz;
     if (!valor.is_array()) {
@@ -189,10 +194,8 @@ Instancia instanciaDesdeJson(const json& raiz) {
         instancia.grafo.distancias = matriz;  // La matriz prevalece sobre las coordenadas.
     } else if (instancia.tipoCoordenadas == TipoCoordenadas::Ninguna) {
         throw ErrorInstancia({"Sin coordenadas (tipoCoordenadas = 'ninguna') la 'matrizDistancias' es obligatoria"});
-    } else if (instancia.tipoCoordenadas == TipoCoordenadas::Geograficas) {
-        throw ErrorInstancia({"Las coordenadas geográficas no permiten calcular distancias viales; "
-                              "proporcione 'matrizDistancias'"});
     } else {
+        // Sin matriz, las distancias se calculan a partir de las coordenadas.
         for (std::size_t i = 0; i < instancia.ubicaciones.size(); ++i) {
             if (!instancia.ubicaciones[i].coordenadas) {
                 errores.push_back("La ubicación en la posición " + std::to_string(i) + " no tiene coordenadas");
@@ -201,7 +204,15 @@ Instancia instanciaDesdeJson(const json& raiz) {
         if (!errores.empty()) {
             throw ErrorInstancia(errores);
         }
-        instancia.grafo.distancias = construirMatrizEuclidiana(instancia.ubicaciones);
+        if (instancia.tipoCoordenadas == TipoCoordenadas::Cartesianas) {
+            instancia.grafo.distancias = construirMatrizEuclidiana(instancia.ubicaciones);
+        } else if (unidadPermiteDistanciasGeograficas(instancia.unidadDistancia)) {
+            // Geográficas: línea recta sobre la superficie terrestre, en la unidad de la instancia.
+            instancia.grafo.distancias = construirMatrizGeografica(instancia.ubicaciones, instancia.unidadDistancia);
+        } else {
+            throw ErrorInstancia({"Con coordenadas geográficas y sin 'matrizDistancias', unidadDistancia debe ser "
+                                  "'metros' o 'kilometros'"});
+        }
     }
 
     // Por último, la validación completa: identificadores, matriz, coordenadas y unidad.
@@ -267,9 +278,15 @@ std::vector<Instancia> cargarInstanciasDeCarpeta(const std::string& carpeta) {
 }
 
 ordered_json instanciaAJson(const Instancia& instancia, bool incluirMatriz) {
-    if (!incluirMatriz && instancia.tipoCoordenadas != TipoCoordenadas::Cartesianas) {
-        // Sin matriz y sin coordenadas cartesianas, el archivo no se podría volver a cargar.
-        throw std::invalid_argument("Solo las instancias con coordenadas cartesianas pueden guardarse sin matriz");
+    // Sin matriz, el archivo solo se puede volver a cargar si las distancias se recalculan a partir
+    // de las coordenadas: cartesianas, o geográficas en metros o kilómetros.
+    const bool recalculable =
+        instancia.tipoCoordenadas == TipoCoordenadas::Cartesianas ||
+        (instancia.tipoCoordenadas == TipoCoordenadas::Geograficas &&
+         unidadPermiteDistanciasGeograficas(instancia.unidadDistancia));
+    if (!incluirMatriz && !recalculable) {
+        throw std::invalid_argument("Solo las instancias con coordenadas cartesianas, o geográficas en metros o "
+                                    "kilómetros, pueden guardarse sin matriz");
     }
     ordered_json salida;
     salida["id"] = instancia.id;

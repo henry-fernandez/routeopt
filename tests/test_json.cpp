@@ -18,6 +18,8 @@ namespace {
 
 // ROUTEOPT_DIR_FUENTE la define CMake con la carpeta raíz del proyecto.
 const std::string kDirInstancias = std::string(ROUTEOPT_DIR_FUENTE) + "/data/instancias/";
+// Los archivos que generan las pruebas quedan dentro de build/, nunca en el código fuente.
+const std::string kDirTemporal = std::string(ROUTEOPT_DIR_COMPILACION) + "/salida_test_json/";
 
 // Intenta leer el texto y devuelve los errores (vacío si la instancia es válida).
 std::vector<std::string> erroresAlLeer(const std::string& texto) {
@@ -63,6 +65,15 @@ void probarInstanciasDeReferencia() {
     COMPROBAR(asimetrica.grafo.distancias[1][0] == 5.0);
     COMPROBAR(!esSimetrica(asimetrica.grafo));
     COMPROBAR(!asimetrica.ubicaciones[2].coordenadas);
+
+    // Geográfica sin matriz: distancias en línea recta, en metros.
+    const Instancia lima = cargarInstancia(kDirInstancias + "reales/ejemplo_lima_n5.json");
+    COMPROBAR(lima.tipoCoordenadas == TipoCoordenadas::Geograficas);
+    COMPROBAR(lima.unidadDistancia == "metros");
+    COMPROBAR(lima.grafo.numClientes() == 5);
+    COMPROBAR(lima.grafo.distancias[0][1] > 8400.0 && lima.grafo.distancias[0][1] < 8450.0);
+    COMPROBAR(esSimetrica(lima.grafo));
+    COMPROBAR(cumpleDesigualdadTriangular(lima.grafo));
 }
 
 void probarModalidadesYCoherencia() {
@@ -83,12 +94,36 @@ void probarModalidadesYCoherencia() {
                        {"id": "B", "nombre": "B", "coordenadas": {"x": -77.01, "y": -12.06}} ],
       "matrizDistancias": [[0, 3200], [3500, 0]] })").empty());
 
-    // Geográficas sin matriz: no se calculan distancias viales.
+    // Geográficas sin matriz: distancias en línea recta sobre la superficie terrestre, en la unidad
+    // de la instancia.
+    const char* geoSinMatriz = R"({
+      "id": "geo", "unidadDistancia": "UNIDAD", "tipoCoordenadas": "geograficas",
+      "ubicaciones": [ {"id": "A", "nombre": "A", "coordenadas": {"x": -77.03, "y": -12.04}},
+                       {"id": "B", "nombre": "B", "coordenadas": {"x": -77.01, "y": -12.06}} ] })";
+    const auto conUnidad = [geoSinMatriz](const std::string& unidad) {
+        std::string texto = geoSinMatriz;
+        texto.replace(texto.find("UNIDAD"), 6, unidad);
+        return texto;
+    };
+    const Instancia geoMetros = leerInstanciaDesdeTexto(conUnidad("metros"));
+    COMPROBAR(geoMetros.grafo.distancias[0][1] > 3100.0 && geoMetros.grafo.distancias[0][1] < 3150.0);
+    COMPROBAR(geoMetros.grafo.distancias[1][0] == geoMetros.grafo.distancias[0][1]);
+    const Instancia geoKilometros = leerInstanciaDesdeTexto(conUnidad("kilometros"));
+    COMPROBAR_CERCANO(geoKilometros.grafo.distancias[0][1], geoMetros.grafo.distancias[0][1] / 1000.0);
+    // En "unidades" no se sabe a qué equivale una distancia geográfica.
+    COMPROBAR(hayErrorCon(conUnidad("unidades"), "unidadDistancia debe ser 'metros' o 'kilometros'"));
+
+    // Geográficas sin matriz y con una coordenada faltante o fuera de rango.
     COMPROBAR(hayErrorCon(R"({
       "id": "geo", "unidadDistancia": "metros", "tipoCoordenadas": "geograficas",
       "ubicaciones": [ {"id": "A", "nombre": "A", "coordenadas": {"x": -77.03, "y": -12.04}},
-                       {"id": "B", "nombre": "B", "coordenadas": {"x": -77.01, "y": -12.06}} ] })",
-                      "geográficas"));
+                       {"id": "B", "nombre": "B"} ] })",
+                      "posición 1 no tiene coordenadas"));
+    COMPROBAR(hayErrorCon(R"({
+      "id": "geo", "unidadDistancia": "metros", "tipoCoordenadas": "geograficas",
+      "ubicaciones": [ {"id": "A", "nombre": "A", "coordenadas": {"x": -77.03, "y": -12.04}},
+                       {"id": "B", "nombre": "B", "coordenadas": {"x": -12.06, "y": -100.2}} ] })",
+                      "posición 1 tiene una latitud (y) fuera de [-90, 90]"));
 
     // Sin coordenadas y sin matriz: no hay de dónde sacar distancias.
     COMPROBAR(hayErrorCon(R"({
@@ -231,7 +266,7 @@ void probarErroresDeValidacion() {
 }
 
 void probarIdaYVuelta() {
-    const std::filesystem::path carpeta = std::filesystem::temp_directory_path() / "routeopt_test_json";
+    const std::filesystem::path carpeta = kDirTemporal;
     std::filesystem::remove_all(carpeta);
 
     // Cartesiana generada, sin matriz: al recargar se recalcula la misma matriz y se conserva la semilla.
@@ -257,18 +292,30 @@ void probarIdaYVuelta() {
     COMPROBAR(matrizRecargada.grafo.distancias == conMatriz.grafo.distancias);
     COMPROBAR(!matrizRecargada.ubicaciones[0].coordenadas);
 
-    // Sin coordenadas cartesianas no se permite guardar sin matriz: el archivo no podría recargarse.
-    for (const TipoCoordenadas tipo : {TipoCoordenadas::Ninguna, TipoCoordenadas::Geograficas}) {
-        Instancia sinCartesianas = conMatriz;
-        sinCartesianas.tipoCoordenadas = tipo;
+    // Geográfica, sin matriz: al recargar se recalcula la misma matriz a partir de las coordenadas.
+    const Instancia geografica = cargarInstancia(kDirInstancias + "reales/ejemplo_lima_n5.json");
+    const std::string rutaGeografica = (carpeta / "geografica.json").string();
+    guardarInstancia(geografica, rutaGeografica, false);
+    const Instancia geograficaRecargada = cargarInstancia(rutaGeografica);
+    COMPROBAR(geograficaRecargada.tipoCoordenadas == TipoCoordenadas::Geograficas);
+    COMPROBAR(geograficaRecargada.ubicaciones[1].coordenadas->x == -77.0297);
+    COMPROBAR(geograficaRecargada.grafo.distancias == geografica.grafo.distancias);
+    COMPROBAR(!instanciaAJson(geografica, false).contains("matrizDistancias"));
+
+    // No se permite guardar sin matriz cuando no se podría recalcular al recargar: sin coordenadas,
+    // o geográficas en una unidad que no sea metros ni kilómetros.
+    Instancia sinCoordenadas = conMatriz;  // tipoCoordenadas = ninguna.
+    Instancia geograficaEnUnidades = geografica;
+    geograficaEnUnidades.unidadDistancia = "unidades";
+    for (const Instancia& noRecalculable : {sinCoordenadas, geograficaEnUnidades}) {
         bool lanzo = false;
         try {
-            instanciaAJson(sinCartesianas, false);
+            instanciaAJson(noRecalculable, false);
         } catch (const std::invalid_argument&) {
             lanzo = true;
         }
         COMPROBAR(lanzo);
-        COMPROBAR(instanciaAJson(sinCartesianas, true).contains("matrizDistancias"));
+        COMPROBAR(instanciaAJson(noRecalculable, true).contains("matrizDistancias"));
     }
 
     std::filesystem::remove_all(carpeta);
@@ -282,10 +329,9 @@ void probarSalidaDeResultados() {
     completado.costoTotal = 30.6899;
     completado.metricas = Metricas{0.012, 512, 48, 12};
 
-    // Mismo formato y orden de campos que el ejemplo de docs/IMPLEMENTACION.md (sección 9); los
-    // valores de esta prueba son ilustrativos.
-    COMPROBAR(resultadoAJson(completado, "piloto_n3_s42").dump() ==
-              R"({"instancia":"piloto_n3_s42","algoritmo":"HeldKarp","estado":"Completado",)"
+    // Formato y orden de campos de la salida JSON; los valores de esta prueba son ilustrativos.
+    COMPROBAR(resultadoAJson(completado, "ejemplo_n3").dump() ==
+              R"({"instancia":"ejemplo_n3","algoritmo":"HeldKarp","estado":"Completado",)"
               R"("ruta":[0,1,3,2,0],"costoTotal":30.6899,)"
               R"("metricas":{"tiempoMs":0.012,"memoriaBytes":512,"operaciones":48,"estadosProcesados":12},)"
               R"("mensaje":null})");

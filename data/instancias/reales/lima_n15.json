@@ -1,0 +1,23 @@
+{
+  "id": "lima_n15",
+  "unidadDistancia": "metros",
+  "tipoCoordenadas": "geograficas",
+  "ubicaciones": [
+    { "id": "ALM", "nombre": "Centro de distribución Santa Anita", "coordenadas": { "x": -76.9710, "y": -12.0440 } },
+    { "id": "C1", "nombre": "Cliente Cercado de Lima", "coordenadas": { "x": -77.0428, "y": -12.0464 } },
+    { "id": "C2", "nombre": "Cliente Miraflores", "coordenadas": { "x": -77.0297, "y": -12.1211 } },
+    { "id": "C3", "nombre": "Cliente San Isidro", "coordenadas": { "x": -77.0365, "y": -12.0975 } },
+    { "id": "C4", "nombre": "Cliente Barranco", "coordenadas": { "x": -77.0214, "y": -12.1492 } },
+    { "id": "C5", "nombre": "Cliente San Borja", "coordenadas": { "x": -76.9990, "y": -12.1050 } },
+    { "id": "C6", "nombre": "Cliente Pueblo Libre", "coordenadas": { "x": -77.0630, "y": -12.0760 } },
+    { "id": "C7", "nombre": "Cliente Jesús María", "coordenadas": { "x": -77.0450, "y": -12.0730 } },
+    { "id": "C8", "nombre": "Cliente Lince", "coordenadas": { "x": -77.0350, "y": -12.0850 } },
+    { "id": "C9", "nombre": "Cliente Magdalena del Mar", "coordenadas": { "x": -77.0690, "y": -12.0920 } },
+    { "id": "C10", "nombre": "Cliente San Miguel", "coordenadas": { "x": -77.0880, "y": -12.0780 } },
+    { "id": "C11", "nombre": "Cliente Surquillo", "coordenadas": { "x": -77.0180, "y": -12.1130 } },
+    { "id": "C12", "nombre": "Cliente Santiago de Surco", "coordenadas": { "x": -77.0060, "y": -12.1450 } },
+    { "id": "C13", "nombre": "Cliente La Molina", "coordenadas": { "x": -76.9360, "y": -12.0830 } },
+    { "id": "C14", "nombre": "Cliente Ate", "coordenadas": { "x": -76.9200, "y": -12.0260 } },
+    { "id": "C15", "nombre": "Cliente El Agustino", "coordenadas": { "x": -77.0000, "y": -12.0450 } }
+  ]
+}

@@ -1,6 +1,6 @@
 #pragma once
 
-// Estructuras compartidas por todo el motor (ver docs/IMPLEMENTACION.md, sección 4).
+// Estructuras compartidas por todo el motor.
 
 #include <cstddef>
 #include <cstdint>

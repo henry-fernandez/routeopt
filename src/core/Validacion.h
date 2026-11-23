@@ -1,7 +1,6 @@
 #pragma once
 
-// Validación centralizada de grafos, instancias y rutas, y cálculo del costo de una ruta
-// (ver docs/IMPLEMENTACION.md, sección 6).
+// Validación centralizada de grafos, instancias y rutas, y cálculo del costo de una ruta.
 
 #include <string>
 #include <vector>

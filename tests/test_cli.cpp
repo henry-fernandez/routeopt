@@ -54,6 +54,7 @@ void probarResolverTodos() {
     // Prim + DFS y Nearest Neighbor dan [0, 2, 3, 1, 0], que se muestra con los ids de la instancia.
     COMPROBAR(contiene(e.salida, "PrimDfs: ALM -> C2 -> C3 -> C1 -> ALM"));
     COMPROBAR(contiene(e.salida, "como máximo 2 veces el óptimo"));
+    COMPROBAR(contiene(e.salida, "Recomendación:\n  Backtracking: Instancia pequeña (hasta 10 clientes)"));
     COMPROBAR(!contiene(e.salida, "guardados"));  // Sin --salida no se escribe ningún archivo.
 }
 
@@ -64,7 +65,11 @@ void probarResolverConSalida() {
     const Ejecucion e = ejecutar({"resolver", kEjemplo, "--algoritmo", "heldkarp", "--salida", archivo});
     COMPROBAR(e.codigo == kSalidaExito);
     COMPROBAR(contiene(e.salida, "Resultados guardados en " + archivo));
-    COMPROBAR(!contiene(e.salida, "Backtracking"));  // Solo se ejecutó el algoritmo pedido.
+    // Solo se ejecutó el algoritmo pedido. Backtracking sí aparece, pero solo en la recomendación.
+    COMPROBAR(!contiene(e.salida, "PrimDfs"));
+    COMPROBAR(!contiene(e.salida, "NearestNeighbor"));
+    COMPROBAR(!contiene(e.salida, "Backtracking  "));  // Sin fila en la tabla.
+    COMPROBAR(contiene(e.salida, "Recomendación:\n  Backtracking:"));
 
     const nlohmann::json json = nlohmann::json::parse(leerArchivoTexto(archivo));
     COMPROBAR(json.is_array() && json.size() == 1);
@@ -100,6 +105,37 @@ void probarResultadosEsperadosNoSonErrores() {
     COMPROBAR(limite.codigo == kSalidaExito);
     COMPROBAR(contiene(limite.salida, "LimiteExcedido"));
     COMPROBAR(contiene(limite.salida, "13 clientes"));
+}
+
+void probarAlgoritmoRecomendado() {
+    // Instancia pequeña: se ejecuta solo Backtracking.
+    const std::string archivo = kDirTemporal + "resultados_recomendado.json";
+    std::filesystem::remove(archivo);
+    const Ejecucion pequena = ejecutar({"resolver", kEjemplo, "--algoritmo", "recomendado", "--salida", archivo});
+    COMPROBAR(pequena.codigo == kSalidaExito);
+    COMPROBAR(contiene(pequena.salida, "Rutas:\n  Backtracking: ALM -> C1 -> C3 -> C2 -> ALM"));
+    COMPROBAR(!contiene(pequena.salida, "HeldKarp"));
+    // El archivo de salida conserva su formato: la lista de resultados, sin la recomendación.
+    const nlohmann::json json = nlohmann::json::parse(leerArchivoTexto(archivo));
+    COMPROBAR(json.is_array() && json.size() == 1);
+    COMPROBAR(json[0]["algoritmo"] == "Backtracking");
+    COMPROBAR(!json[0].contains("recomendacion"));
+
+    // Instancia mediana (13 clientes, creada por probarResultadosEsperadosNoSonErrores): Held-Karp.
+    const Ejecucion mediana = ejecutar({"resolver", kDirTemporal + "prueba_n13.json", "--algoritmo", "recomendado"});
+    COMPROBAR(mediana.codigo == kSalidaExito);
+    COMPROBAR(contiene(mediana.salida, "HeldKarp   Completado"));
+    COMPROBAR(contiene(mediana.salida, "Recomendación:\n  HeldKarp: Instancia mediana (de 11 a 20 clientes)"));
+    COMPROBAR(!contiene(mediana.salida, "LimiteExcedido"));
+
+    // Instancia grande (25 clientes): Nearest Neighbor, y con todos los algoritmos los exactos no se ejecutan.
+    const std::string grande = kDirTemporal + "prueba_n25.json";
+    COMPROBAR(ejecutar({"generar", "--clientes", "25", "--semilla", "1", "--salida", grande}).codigo == kSalidaExito);
+    const Ejecucion recomendado = ejecutar({"resolver", grande, "--algoritmo", "recomendado"});
+    COMPROBAR(recomendado.codigo == kSalidaExito);
+    COMPROBAR(contiene(recomendado.salida, "NearestNeighbor  Completado"));
+    COMPROBAR(contiene(recomendado.salida, "Recomendación:\n  NearestNeighbor: Instancia grande (más de 20 clientes)"));
+    COMPROBAR(!contiene(recomendado.salida, "LimiteExcedido"));
 }
 
 void probarErroresDeUso() {
@@ -138,6 +174,13 @@ void probarErroresDeUso() {
         {{"experimento", "a", "b"}, "Argumento de más: 'b'"},
         {{"experimento", "a", "--repeticiones", "0"}, "--repeticiones debe ser al menos 1"},
         {{"experimento", "a", "--repeticiones", "tres"}, "número entero: 'tres'"},
+        // servidor (estos casos fallan antes de abrir el puerto)
+        {{"servidor", "web"}, "Argumento de más: 'web'"},
+        {{"servidor", "--puerto"}, "Falta el valor de --puerto"},
+        {{"servidor", "--puerto", "0"}, "--puerto debe ser al menos 1"},
+        {{"servidor", "--puerto", "65536"}, "--puerto debe ser como máximo 65535"},
+        {{"servidor", "--puerto", "ochenta"}, "número entero: 'ochenta'"},
+        {{"servidor", "--salida", "x.json"}, "Opción desconocida '--salida'"},
     };
     for (const Caso& caso : casos) {
         const Ejecucion e = ejecutar(caso.argumentos);
@@ -176,6 +219,14 @@ void probarErroresDeArchivo() {
     COMPROBAR(contiene(instancia.errores, "La instancia no tiene identificador"));
     COMPROBAR(instancia.salida.empty());
 
+    // Servidor con una carpeta de interfaz inexistente: falla antes de abrir el puerto.
+    const Ejecucion sinInterfaz = ejecutar({"servidor", "--web", kDirTemporal + "no_existe"});
+    COMPROBAR(sinInterfaz.codigo == kSalidaError);
+    COMPROBAR(contiene(sinInterfaz.errores, "La carpeta de la interfaz"));
+    COMPROBAR(contiene(sinInterfaz.errores, "no existe"));
+    COMPROBAR(!contiene(sinInterfaz.errores, "Uso:"));
+    COMPROBAR(sinInterfaz.salida.empty());
+
     // No se puede escribir la salida: la ruta pedida es una carpeta existente.
     const Ejecucion salida = ejecutar({"resolver", kEjemplo, "--algoritmo", "nearest", "--salida", kDirTemporal});
     COMPROBAR(salida.codigo == kSalidaError);
@@ -183,18 +234,18 @@ void probarErroresDeArchivo() {
 }
 
 void probarGenerar() {
-    const std::string archivo = kDirTemporal + "piloto_n05_s1.json";
+    const std::string archivo = kDirTemporal + "final_n0005_s1.json";
     std::filesystem::remove(archivo);
     const std::vector<std::string> argumentos{"generar", "--clientes", "5", "--semilla", "1", "--salida", archivo};
 
     const Ejecucion e = ejecutar(argumentos);
     COMPROBAR(e.codigo == kSalidaExito);
     COMPROBAR(e.errores.empty());
-    COMPROBAR(contiene(e.salida, "Instancia piloto_n05_s1 generada (5 clientes, semilla 1)"));
+    COMPROBAR(contiene(e.salida, "Instancia final_n0005_s1 generada (5 clientes, semilla 1)"));
 
     // El id es el nombre del archivo; la matriz no se guarda porque se recalcula al cargar.
     const Instancia instancia = cargarInstancia(archivo);
-    COMPROBAR(instancia.id == "piloto_n05_s1");
+    COMPROBAR(instancia.id == "final_n0005_s1");
     COMPROBAR(instancia.grafo.numClientes() == 5);
     COMPROBAR(instancia.semilla && *instancia.semilla == 1);
     const std::string contenido = leerArchivoTexto(archivo);
@@ -260,6 +311,7 @@ void probarAyuda() {
         COMPROBAR(contiene(e.salida, "routeopt resolver"));
         COMPROBAR(contiene(e.salida, "routeopt experimento"));
         COMPROBAR(contiene(e.salida, "routeopt generar"));
+        COMPROBAR(contiene(e.salida, "routeopt servidor"));
         COMPROBAR(e.errores.empty());
     }
 }
@@ -271,6 +323,7 @@ int main() {
     probarResolverTodos();
     probarResolverConSalida();
     probarResultadosEsperadosNoSonErrores();
+    probarAlgoritmoRecomendado();
     probarErroresDeUso();
     probarErroresDeArchivo();
     probarGenerar();

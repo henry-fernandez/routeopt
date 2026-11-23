@@ -21,3 +21,8 @@ compile_commands.json
 # Archivos del sistema operativo
 .DS_Store
 Thumbs.db
+# Configuración local de la interfaz web (contiene la clave de Google Maps)
+web/config.js
+
+# Capturas y registros de Playwright CLI
+.playwright-cli/

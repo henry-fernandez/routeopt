@@ -1,6 +1,6 @@
 #pragma once
 
-// Generación de instancias cartesianas reproducibles (ver docs/IMPLEMENTACION.md, secciones 9 y 10).
+// Generación de instancias cartesianas reproducibles.
 
 #include <cstddef>
 #include <cstdint>

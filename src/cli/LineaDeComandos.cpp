@@ -12,6 +12,8 @@
 #include <stdexcept>
 
 #include "algorithms/Algoritmos.h"
+#include "algorithms/Recomendacion.h"
+#include "api/Servidor.h"
 #include "core/Modelo.h"
 #include "experiments/Experimento.h"
 #include "experiments/Generador.h"
@@ -27,11 +29,14 @@ const char* const kUso =
     "  routeopt resolver <instancia.json> [--algoritmo NOMBRE] [--salida resultados.json]\n"
     "  routeopt experimento <carpeta> [--repeticiones N] [--salida resultados.json]\n"
     "  routeopt generar --clientes N --semilla S --salida instancia.json\n"
+    "  routeopt servidor [--puerto N] [--web carpeta]\n"
     "  routeopt ayuda\n"
     "\n"
-    "  --algoritmo     backtracking, heldkarp, primdfs, nearest o todos (por defecto: todos)\n"
+    "  --algoritmo     backtracking, heldkarp, primdfs, nearest, recomendado o todos (por defecto: todos)\n"
     "  --repeticiones  mediciones de tiempo por algoritmo; se informa la mediana (por defecto: 5)\n"
-    "  --salida        archivo JSON donde se guardan los resultados o la instancia generada\n";
+    "  --salida        archivo JSON donde se guardan los resultados o la instancia generada\n"
+    "  --puerto        puerto local del servidor HTTP (por defecto: 8080)\n"
+    "  --web           carpeta con los archivos de la interfaz web (por defecto: web)\n";
 
 constexpr std::uint64_t kRepeticionesPorDefecto = 5;
 
@@ -132,14 +137,28 @@ std::uint64_t leerEntero(const std::string& texto, const std::string& opcion, st
     return valor;
 }
 
-std::vector<Algoritmo> algoritmosDesdeNombre(const std::string& nombre) {
-    if (nombre == "backtracking") return {Algoritmo::Backtracking};
-    if (nombre == "heldkarp") return {Algoritmo::HeldKarp};
-    if (nombre == "primdfs") return {Algoritmo::PrimDfs};
-    if (nombre == "nearest") return {Algoritmo::NearestNeighbor};
-    if (nombre == "todos") return kTodosLosAlgoritmos;
+// Valores de --algoritmo que no son un algoritmo concreto.
+const char* const kAlgoritmoTodos = "todos";
+const char* const kAlgoritmoRecomendado = "recomendado";
+
+// Se comprueba antes de cargar la instancia, para informar primero los errores de argumentos.
+void comprobarNombreAlgoritmo(const std::string& nombre) {
+    if (nombre == kAlgoritmoTodos || nombre == kAlgoritmoRecomendado || algoritmoDesdeNombre(nombre)) {
+        return;
+    }
     throw ErrorUso("Algoritmo desconocido '" + nombre +
-                   "'. Valores válidos: backtracking, heldkarp, primdfs, nearest, todos");
+                   "'. Valores válidos: backtracking, heldkarp, primdfs, nearest, recomendado, todos");
+}
+
+// Algoritmos que pide --algoritmo. "recomendado" depende del tamaño de la instancia ya cargada.
+std::vector<Algoritmo> algoritmosSolicitados(const std::string& nombre, const Recomendacion& recomendacion) {
+    if (nombre == kAlgoritmoTodos) {
+        return kTodosLosAlgoritmos;
+    }
+    if (nombre == kAlgoritmoRecomendado) {
+        return {recomendacion.algoritmo};
+    }
+    return {*algoritmoDesdeNombre(nombre)};  // El nombre ya fue comprobado.
 }
 
 // Tablas en consola.
@@ -233,7 +252,8 @@ std::string rutaConIds(const std::vector<int>& ruta, const Instancia& instancia)
     return texto;
 }
 
-void imprimirResultados(std::ostream& salida, const Instancia& instancia, const std::vector<Resultado>& resultados) {
+void imprimirResultados(std::ostream& salida, const Instancia& instancia, const std::vector<Resultado>& resultados,
+                        const Recomendacion& recomendacion) {
     salida << "Instancia: " << instancia.id << " (" << instancia.grafo.numClientes()
            << " clientes, distancias en " << instancia.unidadDistancia << ")\n\n";
 
@@ -273,6 +293,8 @@ void imprimirResultados(std::ostream& salida, const Instancia& instancia, const 
         }
         salida << "  " << aTexto(r.algoritmo) << ": " << r.mensaje << '\n';
     }
+
+    salida << "\nRecomendación:\n  " << aTexto(recomendacion.algoritmo) << ": " << recomendacion.motivo << '\n';
 }
 
 void imprimirExperimento(std::ostream& salida, const std::vector<RegistroExperimento>& registros) {
@@ -302,19 +324,21 @@ void imprimirExperimento(std::ostream& salida, const std::vector<RegistroExperim
     }
 }
 
-// Los tres modos del programa.
+// Los modos del programa.
 
 int modoResolver(const ArgumentosModo& argumentos, std::ostream& salida, std::ostream& errores) {
     const std::string rutaInstancia = unicoPosicional(argumentos, "el archivo de la instancia");
-    const std::vector<Algoritmo> algoritmos = algoritmosDesdeNombre(valorOpcion(argumentos, "--algoritmo", "todos"));
+    const std::string nombreAlgoritmo = valorOpcion(argumentos, "--algoritmo", kAlgoritmoTodos);
+    comprobarNombreAlgoritmo(nombreAlgoritmo);
     const std::string rutaSalida = valorOpcion(argumentos, "--salida", "");
 
     const Instancia instancia = cargarInstancia(rutaInstancia);
+    const Recomendacion recomendacion = recomendarAlgoritmo(instancia.grafo.numClientes());
     std::vector<Resultado> resultados;
-    for (const Algoritmo algoritmo : algoritmos) {
+    for (const Algoritmo algoritmo : algoritmosSolicitados(nombreAlgoritmo, recomendacion)) {
         resultados.push_back(ejecutarAlgoritmo(algoritmo, instancia.grafo));
     }
-    imprimirResultados(salida, instancia, resultados);
+    imprimirResultados(salida, instancia, resultados, recomendacion);
 
     if (!rutaSalida.empty()) {
         guardarResultados(resultados, instancia.id, rutaSalida);
@@ -373,7 +397,7 @@ int modoGenerar(const ArgumentosModo& argumentos, std::ostream& salida) {
     const std::uint64_t semilla = leerEntero(opcionObligatoria(argumentos, "--semilla"), "--semilla", 0);
     const std::string rutaSalida = opcionObligatoria(argumentos, "--salida");
 
-    // El id de la instancia es el nombre del archivo sin extensión: piloto_n05_s1.json -> piloto_n05_s1.
+    // El id de la instancia es el nombre del archivo sin extensión: final_n0005_s1.json -> final_n0005_s1.
     const std::string id = std::filesystem::path(rutaSalida).stem().string();
     if (id.empty()) {
         throw ErrorUso("--salida debe terminar en un nombre de archivo");
@@ -383,6 +407,22 @@ int modoGenerar(const ArgumentosModo& argumentos, std::ostream& salida) {
     guardarInstancia(instancia, rutaSalida, false);  // Sin matriz: se recalcula a partir de las coordenadas.
     salida << "Instancia " << id << " generada (" << clientes << " clientes, semilla " << semilla << ") en "
            << rutaSalida << '\n';
+    return kSalidaExito;
+}
+
+int modoServidor(const ArgumentosModo& argumentos, std::ostream& salida) {
+    if (!argumentos.posicionales.empty()) {
+        throw ErrorUso("Argumento de más: '" + argumentos.posicionales[0] + "'");
+    }
+    const std::string textoPuerto = valorOpcion(argumentos, "--puerto", std::to_string(kPuertoPorDefecto));
+    const std::uint64_t puerto = leerEntero(textoPuerto, "--puerto", 1);
+    if (puerto > static_cast<std::uint64_t>(kPuertoMaximo)) {
+        throw ErrorUso("El valor de --puerto debe ser como máximo " + std::to_string(kPuertoMaximo));
+    }
+    const std::string carpetaWeb = valorOpcion(argumentos, "--web", kCarpetaWebPorDefecto);
+
+    // No vuelve hasta que el servidor se detiene con Ctrl+C.
+    iniciarServidor(carpetaWeb, static_cast<int>(puerto), salida);
     return kSalidaExito;
 }
 
@@ -411,6 +451,9 @@ int ejecutarLineaDeComandos(const std::vector<std::string>& argumentos, std::ost
         if (modo == "generar") {
             return modoGenerar(separarArgumentos(resto, {"--clientes", "--semilla", "--salida"}), salida);
         }
+        if (modo == "servidor") {
+            return modoServidor(separarArgumentos(resto, {"--puerto", "--web"}), salida);
+        }
         throw ErrorUso("Modo desconocido '" + modo + "'");
     } catch (const ErrorUso& error) {
         // El orden de los catch importa: ErrorUso también es un runtime_error, así que este catch debe
@@ -418,7 +461,8 @@ int ejecutarLineaDeComandos(const std::vector<std::string>& argumentos, std::ost
         errores << "Error: " << error.what() << "\n\n" << kUso;
         return kSalidaUsoIncorrecto;
     } catch (const std::exception& error) {
-        // Archivo ilegible, instancia inválida (con todos sus errores), fallo al guardar, falta de memoria...
+        // Archivo ilegible, instancia inválida (con todos sus errores), fallo al guardar, puerto ocupado,
+        // falta de memoria...
         errores << "Error: " << error.what() << '\n';
         return kSalidaError;
     }

@@ -57,7 +57,7 @@ void probarGenerador() {
     }
 
     // Valores fijos de la semilla 1, verificados con una implementación independiente de mt19937_64.
-    // Si cambian, las instancias piloto ya no se podrían reproducir.
+    // Si cambian, las instancias de data/instancias/final/ ya no se podrían reproducir.
     const std::vector<std::vector<double>> esperadas{{695, 793}, {11, 502}, {114, 861},
                                                      {559, 4},   {212, 609}, {894, 435}};
     for (std::size_t i = 0; i < esperadas.size(); ++i) {
@@ -242,6 +242,51 @@ void probarReferenciasEspeciales() {
     COMPROBAR(lanzo);
 }
 
+void probarRepeticionesYSeleccion() {
+    const Instancia instancia = generarInstancia(8, 5, "generada_n8");
+
+    // medirTiempoMs() repite solo la medición y sirve para los cuatro algoritmos.
+    for (const Algoritmo algoritmo : kTodosLosAlgoritmos) {
+        COMPROBAR(ejecutarAlgoritmo(algoritmo, instancia.grafo).estado == Estado::Completado);
+        const double tiempoMs = medirTiempoMs(algoritmo, instancia.grafo);
+        COMPROBAR(std::isfinite(tiempoMs) && tiempoMs >= 0.0);
+    }
+
+    // Las repeticiones solo cambian el tiempo: la ruta, el costo, los contadores y el mensaje son
+    // los de una ejecución directa, con sus comprobaciones.
+    const std::vector<RegistroExperimento> registros = ejecutarExperimento({instancia}, 4);
+    COMPROBAR(registros.size() == 4);
+    for (const RegistroExperimento& registro : registros) {
+        const Resultado directo = ejecutarAlgoritmo(registro.resultado.algoritmo, instancia.grafo);
+        COMPROBAR(registro.repeticiones == 4);
+        COMPROBAR(registro.resultado.estado == Estado::Completado);
+        COMPROBAR(registro.resultado.ruta == directo.ruta);
+        COMPROBAR(registro.resultado.costoTotal == directo.costoTotal);
+        COMPROBAR(registro.resultado.metricas->operaciones == directo.metricas->operaciones);
+        COMPROBAR(registro.resultado.metricas->memoriaBytes == directo.metricas->memoriaBytes);
+        COMPROBAR(registro.resultado.metricas->estadosProcesados == directo.metricas->estadosProcesados);
+        COMPROBAR(registro.resultado.mensaje == directo.mensaje);
+    }
+    COMPROBAR(contiene(registros[2].resultado.mensaje, "desigualdad triangular"));  // Prim + DFS.
+
+    // Con una lista de algoritmos solo se ejecutan esos, y la referencia se calcula entre ellos.
+    const std::vector<RegistroExperimento> aproximados =
+        ejecutarExperimento({instancia}, 2, {Algoritmo::PrimDfs, Algoritmo::NearestNeighbor});
+    COMPROBAR(aproximados.size() == 2);
+    COMPROBAR(aproximados[0].resultado.algoritmo == Algoritmo::PrimDfs);
+    COMPROBAR(aproximados[1].resultado.algoritmo == Algoritmo::NearestNeighbor);
+    COMPROBAR(aproximados[0].tipoReferencia == "mejorConocida");
+    COMPROBAR(aproximados[0].desviacionPct == 0.0 || aproximados[1].desviacionPct == 0.0);
+
+    const std::vector<RegistroExperimento> conExacto =
+        ejecutarExperimento({instancia}, 1, {Algoritmo::HeldKarp, Algoritmo::NearestNeighbor});
+    COMPROBAR(conExacto[1].tipoReferencia == "optimo");
+    COMPROBAR(*conExacto[1].costoReferencia == *conExacto[0].resultado.costoTotal);
+    COMPROBAR(*conExacto[1].costoReferencia == *registros[0].resultado.costoTotal);  // El de Backtracking.
+
+    COMPROBAR(ejecutarExperimento({instancia}, 1, {}).empty());
+}
+
 }  // namespace
 
 int main() {
@@ -251,5 +296,6 @@ int main() {
     probarCargarCarpeta();
     probarExperimento();
     probarReferenciasEspeciales();
+    probarRepeticionesYSeleccion();
     return prueba::terminarPruebas();
 }
