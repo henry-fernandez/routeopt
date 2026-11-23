@@ -21,7 +21,7 @@ El motor, la línea de comandos, el servidor y la API tienen 12 pruebas automát
 
 ## Ejecución
 
-`Programa.rar` contiene la carpeta `RouteOpt`, con el código, los datos, los resultados, la interfaz web y el ejecutable ya compilado (`build\routeopt.exe`). Ese ejecutable está enlazado de forma estática: funciona en Windows 10 u 11 sin instalar MSYS2. Si se parte del repositorio, primero hay que [compilar el proyecto](#compilación).
+`03 Programa.rar` contiene la carpeta `RouteOpt`, con el código, los datos, los resultados, la interfaz web y el ejecutable ya compilado (`build\routeopt.exe`). Ese ejecutable está enlazado de forma estática: funciona en Windows 10 u 11 sin instalar MSYS2. Si se parte del repositorio, primero hay que [compilar el proyecto](#compilación).
 
 Abrir una terminal (PowerShell o símbolo del sistema) en la carpeta `RouteOpt`, o en la raíz del repositorio: la que contiene `CMakeLists.txt`. Los comandos de esta sección se ejecutan desde ahí, porque las rutas de los ejemplos son relativas a esa carpeta. Si se copia el ejecutable a otro lugar, hay que copiar también `data\`, `web\` y `resultados\`, con la misma organización.
 
@@ -29,7 +29,7 @@ Abrir una terminal (PowerShell o símbolo del sistema) en la carpeta `RouteOpt`,
 
 La interfaz muestra un mapa de Google para elegir el almacén y los clientes, y compara los algoritmos sobre esos puntos. Necesita conexión a Internet y una clave de Google Maps Platform.
 
-**1. Configurar la clave (una sola vez).** `Programa.rar` ya trae `web\config.js` con la clave, así que este paso se omite. El repositorio no incluye ese archivo, porque contiene la clave: hay que crearlo a partir de la plantilla `web\config.ejemplo.js` y reemplazar `PEGAR_AQUI_LA_CLAVE` por la clave.
+**1. Configurar la clave (una sola vez).** `03 Programa.rar` ya trae `web\config.js` con la clave, así que este paso se omite. El repositorio no incluye ese archivo, porque contiene la clave: hay que crearlo a partir de la plantilla `web\config.ejemplo.js` y reemplazar `PEGAR_AQUI_LA_CLAVE` por la clave.
 
 ```
 copy web\config.ejemplo.js web\config.js

@@ -468,6 +468,6 @@ La configuración local está en `web/config.js`:
 | `centroInicial`, `zoomInicial` | Zona que muestra el mapa al abrir la página (por defecto, Lima). |
 | `maxClientes` | Máximo de clientes que se pueden colocar en el mapa con clics o al azar (por defecto, 200). No limita las instancias cargadas desde un archivo. |
 
-Como contiene la clave, `web/config.js` no está en el repositorio (`.gitignore`) y se crea copiando `web/config.ejemplo.js`. `Programa.rar` sí lo incluye, así que el mapa funciona sin configurar nada. La clave es de demostración ("Maps Demo Key"): no requiere facturación y tiene una cuota diaria. El mapa usa el identificador de prueba `DEMO_MAP_ID`, necesario para los marcadores.
+Como contiene la clave, `web/config.js` no está en el repositorio (`.gitignore`) y se crea copiando `web/config.ejemplo.js`. `03 Programa.rar` sí lo incluye, así que el mapa funciona sin configurar nada. La clave es de demostración ("Maps Demo Key"): no requiere facturación y tiene una cuota diaria. El mapa usa el identificador de prueba `DEMO_MAP_ID`, necesario para los marcadores.
 
 La interfaz web necesita conexión a Internet; la línea de comandos funciona sin conexión.
