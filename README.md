@@ -3,11 +3,12 @@
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white)
 ![CMake](https://img.shields.io/badge/CMake-3.21%2B-064F8C?logo=cmake&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?logo=javascript&logoColor=black)
-![Pruebas](https://img.shields.io/badge/pruebas-12%20suites%20(CTest)-2ea44f)
+[![CI](https://github.com/henry-fernandez/routeopt/actions/workflows/ci.yml/badge.svg)](https://github.com/henry-fernandez/routeopt/actions/workflows/ci.yml)
+![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue)
 
 Optimizador de rutas de reparto que resuelve el **Problema del Viajante (TSP)** con cuatro algoritmos implementados desde cero en C++17 y los compara en tiempo, memoria, operaciones y calidad de la ruta. Incluye línea de comandos, una API HTTP local y una interfaz web con Google Maps para armar instancias sobre el mapa y ver la ruta de cada algoritmo.
 
-![Interfaz de RouteOpt: ruta sobre el mapa de Lima y tabla comparativa de algoritmos](docs/img/interfaz.png)
+![Interfaz de RouteOpt: ruta óptima de Held-Karp con 15 clientes sobre el mapa de Lima](docs/img/interfaz.png)
 
 ## Qué hace
 

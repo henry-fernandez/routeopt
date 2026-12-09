@@ -58,6 +58,12 @@ void configurarServidor(httplib::Server& servidor, const std::string& carpetaWeb
     servidor.set_socket_options([](socket_t conexion) {
         httplib::set_socket_opt(conexion, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, 1);
     });
+#else
+    // En Linux y macOS cpp-httplib activa también SO_REUSEPORT, que permite lo mismo. Solo se
+    // mantiene SO_REUSEADDR, para poder reiniciar el servidor sin esperar a que se libere el puerto.
+    servidor.set_socket_options([](socket_t conexion) {
+        httplib::set_socket_opt(conexion, SOL_SOCKET, SO_REUSEADDR, 1);
+    });
 #endif
 
     servidor.set_payload_max_length(kMaxBytesSolicitud);
